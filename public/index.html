@@ -681,7 +681,7 @@ function showColBadges(cmap){
   const el=document.getElementById('cbadges');if(!el)return;
   el.innerHTML=Object.entries(cmap)
     .filter(([,t])=>t!=='unknown')
-    .map(([col,type])=>`<div class="cbadge">${esc(col)} → <b>${type.toUpperCase()}</b></div>`)
+    .map(([col,type])=>`<div class="cbadge">${esc(col)} → <b>${esc(String(type).toUpperCase())}</b></div>`)
     .join('');
   document.getElementById('colSec').style.display='block';
 }
@@ -1546,7 +1546,7 @@ async function sendChat(){
 
 function mdToHtml(text){
   // Escape HTML first
-  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   // Process line by line for blocks, then inline
   const lines=text.split('\n');
   let html='',inUl=false,inOl=false;
@@ -1643,7 +1643,7 @@ function showSpin(id){const el=document.getElementById(id);if(el)el.style.displa
 function hideSpin(id){const el=document.getElementById(id);if(el)el.style.display='none';}
 function hideEl(id){const el=document.getElementById(id);if(el)el.style.display='none';}
 function showErr(id,msg,detail){const el=document.getElementById(id);if(!el)return;el.textContent='❌ '+(msg||'Error')+(detail?'\n'+detail:'');el.style.display='block';}
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 </script>
 </body>
 </html>

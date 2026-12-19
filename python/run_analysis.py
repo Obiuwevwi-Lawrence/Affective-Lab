@@ -2,7 +2,7 @@
 run_analysis.py — Affective Lab batch runner
 =============================================
 Scans for CSV files, runs analyze.py on each, saves results to
-emotion-lab/results/<run_id>/
+results/<run_id>/
 
 Usage
 -----
@@ -93,7 +93,7 @@ def run_analyze(csv_path, col_map):
     import uuid
     session_id   = str(uuid.uuid4())
     col_map_json = json.dumps(col_map)
-    selected_json = json.dumps(["eda", "hrv", "spo2", "crossModal", "emotion"])
+    selected_json = json.dumps(["eda", "hr", "spo2", "emotion", "pca"])
 
     try:
         result = subprocess.run(
@@ -133,7 +133,7 @@ def extract_flat_metrics(data):
 
     # analyze.py stores metrics under data['metrics']
     metrics = data.get("metrics", data)  # fallback to root if flat
-    for section in ["eda", "hrv", "spo2", "emotion"]:
+    for section in ["eda", "hr", "spo2", "emotion"]:
         if section in metrics and isinstance(metrics[section], dict):
             walk(metrics[section], f"{section}.")
 
@@ -177,7 +177,7 @@ def save_results(run_id, csv_path, data, col_map):
     # analyze.py stores everything under data['metrics']
     m    = data.get("metrics", {})
     eda  = m.get("eda", {})
-    hrv  = m.get("hrv", {})
+    hrv  = m.get("hr", {})
     spo2 = m.get("spo2", {})
     emotion = m.get("emotion", {})
 
@@ -186,10 +186,10 @@ def save_results(run_id, csv_path, data, col_map):
         lines.append(f"  SCL Mean:        {eda.get('scl_mean', 'N/A')} µS")
         lines.append(f"  SCL Std:         {eda.get('scl_std', 'N/A')} µS")
         lines.append(f"  SCL Max:         {eda.get('scl_max', 'N/A')} µS")
-        lines.append(f"  SCR Count:       {eda.get('scr_count', 'N/A')}")
-        lines.append(f"  SCR Rate:        {eda.get('scr_rate', 'N/A')} peaks/min")
+        lines.append(f"  SCR Count:       {eda.get('scr_peaks_count', 'N/A')}")
+        lines.append(f"  SCR Rate:        {eda.get('scr_rate_per_min', 'N/A')} peaks/min")
         lines.append(f"  Arousal Index:   {eda.get('arousal_index', 'N/A')}")
-        lines.append(f"  AUC (EDA):       {eda.get('eda_auc', 'N/A')} µS·s")
+        lines.append(f"  AUC (EDA):       {eda.get('auc_eda', 'N/A')} µS·s")
 
     if hrv:
         lines.append("\n── Heart Rate / HRV ────────────────────────────────")
@@ -199,14 +199,15 @@ def save_results(run_id, csv_path, data, col_map):
         lines.append(f"  RMSSD:           {hrv.get('rmssd', 'N/A')} ms")
         lines.append(f"  pNN50:           {hrv.get('pnn50', 'N/A')} %")
         lines.append(f"  LF/HF Ratio:     {hrv.get('lf_hf_ratio', 'N/A')}")
-        lines.append(f"  SD1 (Poincaré):  {hrv.get('sd1', 'N/A')} ms")
-        lines.append(f"  SD2 (Poincaré):  {hrv.get('sd2', 'N/A')} ms")
+        lines.append(f"  SD1 (Poincaré):  {hrv.get('poincare_sd1', 'N/A')} ms")
+        lines.append(f"  SD2 (Poincaré):  {hrv.get('poincare_sd2', 'N/A')} ms")
         lines.append(f"  Sample Entropy:  {hrv.get('sample_entropy', 'N/A')}")
+        lines.append(f"  DFA alpha:       {hrv.get('dfa_alpha', 'N/A')}")
 
     if spo2:
         lines.append("\n── SpO2 ────────────────────────────────────────────")
-        lines.append(f"  Mean SpO2:       {spo2.get('mean_spo2', 'N/A')} %")
-        lines.append(f"  Min SpO2:        {spo2.get('min_spo2', 'N/A')} %")
+        lines.append(f"  Mean SpO2:       {spo2.get('spo2_mean', 'N/A')} %")
+        lines.append(f"  Min SpO2:        {spo2.get('spo2_min', 'N/A')} %")
 
     if emotion:
         lines.append("\n── Emotion Proxies (exploratory only) ──────────────")
@@ -227,7 +228,7 @@ def save_results(run_id, csv_path, data, col_map):
 
 
 def get_csv_files():
-    """Return all CSV files from uploads/ and root of emotion-lab/."""
+    """Return all CSV files from uploads/ and the project root."""
     files = sorted(UPLOADS_DIR.glob("*.csv")) + sorted(EMOTION_ROOT.glob("*.csv"))
     return files
 
@@ -319,7 +320,7 @@ def main():
         # Interactive
         files = get_csv_files()
         if not files:
-            print("No CSV files found in uploads/ or emotion-lab root.")
+            print("No CSV files found in uploads/ or the project root.")
             sys.exit(1)
         files = pick_files(files)
 

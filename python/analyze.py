@@ -437,12 +437,18 @@ def analyze_hr(df, col, fs):
 
                     # Sample Entropy (m=2, r=0.2*std)
                     try:
-                        import antropy as ant
-                        se = ant.sample_entropy(rr_clean2, order=2)
+                        se, _ = nk.entropy_sample(rr_clean2, dimension=2,
+                                                  tolerance=0.2 * np.std(rr_clean2))
                         metrics['sample_entropy'] = safe(se, 6)
                     except Exception:
-                        # fallback: approximate entropy via simple method
                         metrics['sample_entropy'] = None
+
+                    # Detrended Fluctuation Analysis (alpha exponent)
+                    try:
+                        alpha, _ = nk.fractal_dfa(rr_clean2)
+                        metrics['dfa_alpha'] = safe(alpha, 4)
+                    except Exception:
+                        metrics['dfa_alpha'] = None
 
             except Exception as e:
                 metrics['nonlinear_error'] = str(e)
@@ -584,7 +590,6 @@ def analyze_labels(df, col):
             'label_counts':  {k: int(v) for k, v in counts.items()},
             'unique_labels': list(counts.keys()),
             'dominant':      labels.value_counts().idxmax(),
-            'label_series':  labels.tolist(),
         }
     except Exception:
         return {}
@@ -738,25 +743,31 @@ def run_pca(df, col_map):
 def compute_emotion(metrics):
     arousal, valence, stress = 0.5, 0.0, 0.5
 
-    if 'eda' in metrics and 'eda_error' not in metrics:
-        ai      = metrics['eda'].get('arousal_index', 0.5)
+    eda = metrics.get('eda') or {}
+    hr  = metrics.get('hr') or {}
+    sp  = metrics.get('spo2') or {}
+
+    if eda and 'eda_error' not in eda:
+        ai      = eda.get('arousal_index')
+        ai      = 0.5 if ai is None else ai
         arousal = 0.3 + 0.6 * ai
         stress += 0.3 * ai
 
-    if 'hr' in metrics and 'hr_error' not in metrics:
-        mean_hr = metrics['hr'].get('mean_hr', 70)
-        rmssd   = metrics['hr'].get('rmssd') or metrics['hr'].get('hr_variability_std') or 50
+    if hr and 'hr_error' not in hr:
+        mean_hr = hr.get('mean_hr')
+        mean_hr = 70 if mean_hr is None else mean_hr
+        rmssd   = hr.get('rmssd') or hr.get('hr_variability_std') or 50
         hr_f    = min(max((mean_hr - 60) / 60., 0), 1.)
         hrv_f   = 1. - min(rmssd / 100., 1.)
         # LF/HF: high ratio → sympathetic dominance → stress
-        lf_hf   = metrics['hr'].get('lf_hf_ratio', 1.0) or 1.0
+        lf_hf   = hr.get('lf_hf_ratio') or 1.0
         lf_hf_f = min(lf_hf / 5.0, 1.0)
         arousal = (arousal + 0.3 * hr_f) / 1.2
         stress  = (stress  + 0.4 * hrv_f + 0.2 * lf_hf_f) / 1.6
         valence = 0.5 - hrv_f
 
-    if 'spo2' in metrics and 'spo2_error' not in metrics:
-        d_f     = min(metrics['spo2'].get('spo2_desaturation_pct', 0) / 10., 1.)
+    if sp and 'spo2_error' not in sp:
+        d_f     = min((sp.get('spo2_desaturation_pct') or 0) / 10., 1.)
         stress  = (stress + 0.3 * d_f) / 1.3
         valence -= 0.2 * d_f
 

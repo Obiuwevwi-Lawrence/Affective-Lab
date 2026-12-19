@@ -18,13 +18,44 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 ['uploads'].forEach(d => fs.mkdirSync(path.join(__dirname, d), { recursive: true }));
 
+const MAX_UPLOAD_MB      = 100;
+const ANALYSIS_TIMEOUT_MS = 5 * 60 * 1000;
+const SESSION_TTL_MS      = 6 * 60 * 60 * 1000;
+
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, 'uploads/'),
-  filename:    (req, file, cb) => cb(null, `${uuidv4()}-${file.originalname}`)
+  destination: (req, file, cb) => cb(null, path.join(__dirname, 'uploads')),
+  filename:    (req, file, cb) => {
+    // Keep only a safe base name so a crafted filename cannot escape uploads/
+    const base = path.basename(file.originalname).replace(/[^\w.\-]/g, '_');
+    cb(null, `${uuidv4()}-${base}`);
+  }
 });
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (path.extname(file.originalname).toLowerCase() !== '.csv') {
+      return cb(new Error('Only .csv files are accepted'));
+    }
+    cb(null, true);
+  }
+});
 
 const sessions = {};
+
+// Drop sessions that have been idle too long so memory does not grow forever
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, s] of Object.entries(sessions)) {
+    if (now - s.lastUsed > SESSION_TTL_MS) delete sessions[id];
+  }
+}, 60 * 60 * 1000).unref();
+
+function getSession(id) {
+  const s = sessions[id];
+  if (s) s.lastUsed = Date.now();
+  return s;
+}
 
 // ─── Claude column detection ──────────────────────────────────────────────────
 async function claudeDetectColumns(headers, sampleRows) {
@@ -60,7 +91,12 @@ Return ONLY valid JSON: {"col_name": "signal_type", ...}`;
 }
 
 // ─── STEP 1: Upload → preview + column map ───────────────────────────────────
-app.post('/upload', upload.single('csvfile'), async (req, res) => {
+app.post('/upload', (req, res, next) => {
+  upload.single('csvfile')(req, res, err => {
+    if (err) return res.status(400).json({ error: 'Upload rejected', detail: err.message });
+    next();
+  });
+}, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
   const sessionId = uuidv4();
@@ -69,7 +105,8 @@ app.post('/upload', upload.single('csvfile'), async (req, res) => {
   let headers = [], allRows = [];
   try {
     const raw   = fs.readFileSync(inputPath, 'utf8');
-    const lines = raw.trim().split('\n');
+    const lines = raw.trim().split(/\r?\n/);
+    if (lines.length < 2) throw new Error('CSV needs a header row and at least one data row');
     headers = lines[0].split(',').map(h => h.trim());
     allRows = lines.slice(1).map(line => {
       const vals = line.split(',');
@@ -86,7 +123,7 @@ app.post('/upload', upload.single('csvfile'), async (req, res) => {
     return res.status(500).json({ error: 'Column detection failed', detail: e.message });
   }
 
-  sessions[sessionId] = { inputPath, columnMap, rows: allRows.length, history: [] };
+  sessions[sessionId] = { inputPath, columnMap, rows: allRows.length, history: [], lastUsed: Date.now() };
 
   res.json({
     sessionId, headers, columnMap,
@@ -100,7 +137,7 @@ app.post('/analyze', async (req, res) => {
   const { sessionId, selectedAnalyses } = req.body;
   if (!sessionId) return res.status(400).json({ error: 'Missing sessionId' });
 
-  const session = sessions[sessionId];
+  const session = getSession(sessionId);
   if (!session) return res.status(404).json({ error: 'Session not found' });
 
   const py = spawn('python3', [
@@ -111,22 +148,42 @@ app.post('/analyze', async (req, res) => {
     JSON.stringify(selectedAnalyses || [])
   ]);
 
-  let stdout = '', stderr = '';
+  let stdout = '', stderr = '', done = false;
+  const finish = (status, body) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    res.status(status).json(body);
+  };
+  const timer = setTimeout(() => {
+    py.kill('SIGKILL');
+    finish(504, { error: 'Analysis timed out' });
+  }, ANALYSIS_TIMEOUT_MS);
+
   py.stdout.on('data', d => { stdout += d.toString(); });
   py.stderr.on('data', d => { stderr += d.toString(); });
 
+  // Without this, a missing python3 binary would crash the whole server
+  py.on('error', err => finish(500, { error: 'Could not start Python', detail: err.message }));
+
   py.on('close', code => {
-    if (code !== 0) return res.status(500).json({ error: 'Analysis failed', detail: stderr });
+    if (done) return;
+    if (code !== 0) {
+      // analyze.py reports its own errors as JSON on stdout
+      let message = 'Analysis failed';
+      try { message = JSON.parse(stdout).error || message; } catch (_) {}
+      return finish(500, { error: message, detail: stderr.slice(-2000) });
+    }
     let results;
     try { results = JSON.parse(stdout); }
-    catch (e) { return res.status(500).json({ error: 'Parse error', raw: stdout.slice(0, 500) }); }
+    catch (e) { return finish(500, { error: 'Parse error', raw: stdout.slice(0, 500) }); }
 
     session.metrics          = results.metrics;
     session.crossPlots       = results.cross_plots;
     session.samplingRate     = results.sampling_rate;
     session.selectedAnalyses = selectedAnalyses;
 
-    res.json({ sessionId, results });
+    finish(200, { sessionId, results });
   });
 });
 
@@ -135,7 +192,7 @@ app.post('/chat', async (req, res) => {
   const { sessionId, message } = req.body;
   if (!sessionId || !message) return res.status(400).json({ error: 'Missing fields' });
 
-  const session = sessions[sessionId];
+  const session = getSession(sessionId);
   if (!session) return res.status(404).json({ error: 'Session not found' });
 
   const system = `You are an expert in affective computing and psychophysiology helping a researcher.
@@ -158,6 +215,8 @@ Answer clearly and concisely. If a signal wasn't analyzed, say so.`;
     if (session.history.length > 40) session.history = session.history.slice(-40);
     res.json({ reply });
   } catch (e) {
+    // Remove the unanswered message so the history keeps alternating user/assistant
+    session.history.pop();
     res.status(500).json({ error: 'Chat failed', detail: e.message });
   }
 });
