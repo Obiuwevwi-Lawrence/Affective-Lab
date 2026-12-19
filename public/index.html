@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Affective Lab</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f6fa;color:#222;min-height:100vh}
+
+/* ── Header ── */
+.hdr{background:#fff;border-bottom:2px solid #e8eaf0;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.hdr h1{font-size:1.2rem;font-weight:800;color:#1a237e}
+.badge{background:#3F51B5;color:#fff;font-size:.6rem;padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}
+
+/* ── Layout ── */
+.layout{display:flex;height:calc(100vh - 53px);overflow:hidden}
+
+/* ── Sidebar ── */
+.sidebar{width:260px;background:#fff;border-right:1px solid #e0e4f0;overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}
+.sb{padding:14px 13px;border-bottom:1px solid #eceef5}
+.sb-lbl{font-size:.63rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#3F51B5;margin-bottom:10px}
+
+/* drop zone */
+.dz{border:2px dashed #c5cae9;border-radius:9px;padding:18px 10px;text-align:center;cursor:pointer;background:#fafbff;transition:all .2s}
+.dz:hover,.dz.over{border-color:#3F51B5;background:#eef0ff}
+.dz-icon{font-size:1.6rem;margin-bottom:4px}
+.dz p{font-size:.69rem;color:#9fa8da;margin-top:3px}
+input[type=file]{display:none}
+.fl{display:inline-block;background:#3F51B5;color:#fff;padding:6px 15px;border-radius:6px;cursor:pointer;font-size:.74rem;font-weight:700}
+.fl:hover{background:#303f9f}
+#fname{margin-top:6px;font-size:.68rem;color:#7986cb;word-break:break-all}
+
+/* column badges */
+.cbadges{display:flex;flex-wrap:wrap;gap:4px}
+.cbadge{background:#e8eaf6;border:1px solid #c5cae9;border-radius:11px;padding:2px 8px;font-size:.66rem;color:#3949ab}
+.cbadge b{color:#c62828}
+
+/* analysis items */
+.alist{display:flex;flex-direction:column;gap:4px}
+.aitem{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;border:1.5px solid #e8eaf0;cursor:pointer;user-select:none;background:#fff;transition:all .15s}
+.aitem:hover:not(.off){border-color:#3F51B5;background:#f0f3ff}
+.aitem.on{border-color:#e53935;background:#fff5f5}
+.aitem.off{opacity:.3;cursor:not-allowed}
+.aico{font-size:.95rem;flex-shrink:0}
+.albl{font-size:.74rem;font-weight:700;color:#1a237e}
+.asub{font-size:.63rem;color:#90a4ae}
+.chk{width:13px;height:13px;border-radius:3px;border:2px solid #b0bec5;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.aitem.on .chk{background:#e53935;border-color:#e53935}
+.aitem.on .chk::after{content:'✓';font-size:.56rem;color:#fff}
+
+/* buttons */
+.btn{width:100%;border:none;padding:9px;border-radius:7px;font-size:.82rem;font-weight:800;cursor:pointer;margin-top:9px;font-family:inherit;transition:background .15s}
+.btn-red{background:#e53935;color:#fff}.btn-red:hover{background:#c62828}
+.btn-blue{background:#1a237e;color:#fff}.btn-blue:hover{background:#283593}
+.btn:disabled{background:#e0e0e0;color:#9e9e9e;cursor:not-allowed}
+
+/* plot toggles */
+.ptlist{display:flex;flex-direction:column;gap:2px}
+.ptrow{display:flex;align-items:center;gap:7px;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:.72rem;color:#455a64;user-select:none}
+.ptrow:hover{background:#eceef5}
+.ptrow input{accent-color:#e53935;cursor:pointer;flex-shrink:0}
+
+/* ── Main panel ── */
+.main{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px;background:#f5f6fa;align-items:stretch}
+
+/* preview card */
+.card{background:#fff;border:1px solid #e0e4f0;border-radius:9px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card-hd{padding:8px 13px;border-bottom:1px solid #eee;font-size:.78rem;font-weight:700;color:#37474f;background:#fafbff;display:flex;justify-content:space-between;align-items:center}
+.card-hd-sub{font-size:.65rem;color:#b0bec5;font-weight:400}
+.tbl-wrap{overflow-x:auto;max-height:210px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:.7rem}
+th{position:sticky;top:0;background:#fafbff;padding:6px 10px;text-align:left;color:#3F51B5;border-bottom:1px solid #e0e4f0;white-space:nowrap;font-weight:700}
+td{padding:5px 10px;border-bottom:1px solid #f0f2f8;color:#546e7a;white-space:nowrap}
+tr:hover td{background:#f4f5ff}
+
+/* emotion bar */
+.emobar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 16px;background:#fff;border:1px solid #e0e4f0;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.emostate{font-size:1rem;font-weight:800;color:#c62828}
+.dimwrap{display:flex;flex-direction:column;gap:1px}
+.dimlbl{font-size:.62rem;color:#90a4ae;text-transform:uppercase;letter-spacing:.4px}
+.dimtrack{width:80px;height:4px;background:#e0e0e0;border-radius:2px;margin:2px 0}
+.dimfill{height:100%;border-radius:2px}
+.dimval{font-size:.65rem;color:#607d8b}
+.spill{padding:2px 11px;border-radius:12px;font-size:.7rem;font-weight:700}
+.sl{background:#e8f5e9;color:#2e7d32}.sm{background:#fff3e0;color:#e65100}.sh{background:#ffebee;color:#c62828}
+
+/* metric chips */
+.mrow{display:flex;flex-wrap:wrap;gap:8px}
+.mchip{background:#fff;border:1px solid #e0e4f0;border-radius:7px;padding:9px 12px;min-width:105px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.mlbl{font-size:.6rem;color:#90a4ae;text-transform:uppercase;letter-spacing:.3px}
+.mval{font-size:1.1rem;font-weight:800;color:#3F51B5;margin-top:1px}
+.munit{font-size:.6rem;color:#90a4ae}
+
+/* plot card */
+.pcard{background:#fff;border:1px solid #e0e4f0;border-radius:9px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);flex-shrink:0}
+.pcard-hd{padding:8px 13px;border-bottom:1px solid #f0f0f8;font-size:.78rem;font-weight:700;color:#37474f;background:#fafbff;display:flex;justify-content:space-between}
+.pcard-hint{font-size:.6rem;color:#b0bec5;font-weight:400}
+.legend{padding:5px 12px 7px;display:flex;flex-wrap:wrap;gap:10px;border-top:1px solid #f0f2f8}
+.li{display:flex;align-items:center;gap:5px;font-size:.67rem;color:#546e7a}
+.ld{width:18px;height:3px;border-radius:2px;flex-shrink:0}
+
+/* misc */
+.empty{text-align:center;color:#b0bec5;padding:60px 20px;font-size:.84rem}
+.eico{font-size:2.4rem;display:block;margin-bottom:10px;opacity:.3}
+.spin{display:none;text-align:center;color:#7986CB;font-size:.76rem;padding:7px 0}
+.ring{display:inline-block;width:14px;height:14px;border:2px solid #c5cae9;border-top-color:#e53935;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:5px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.errmsg{background:#ffebee;border:1px solid #ef9a9a;border-radius:6px;padding:8px 10px;color:#c62828;font-size:.72rem;display:none;white-space:pre-wrap;margin-top:5px}
+
+/* ── Chat ── */
+.chat{width:270px;min-width:220px;max-width:60vw;background:#fff;border-left:1px solid #e0e4f0;display:flex;flex-direction:column;flex-shrink:0;position:relative;transition:width .15s ease}
+.chat.hidden{width:0!important;min-width:0;overflow:hidden;border:none}
+.chat.wide{width:520px}
+.chat-hd{padding:10px 12px;border-bottom:1px solid #e8eaf0;font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:6px;flex-shrink:0}
+/* drag-resize handle */
+.chat-resize{position:absolute;left:0;top:0;bottom:0;width:5px;cursor:col-resize;z-index:10;background:transparent}
+.chat-resize:hover,.chat-resize.dragging{background:rgba(63,81,181,.25)}
+/* expand/collapse button in header */
+.chat-expand{margin-left:auto;background:none;border:none;cursor:pointer;color:#90a4ae;font-size:.85rem;padding:0 2px;line-height:1;flex-shrink:0}
+.chat-expand:hover{color:#3F51B5}
+.cdot{width:7px;height:7px;border-radius:50%;background:#ccc;flex-shrink:0}
+.cdot.on{background:#43a047}
+.cmsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.cm{max-width:95%;padding:7px 10px;border-radius:9px;font-size:.75rem;line-height:1.5;white-space:pre-wrap}
+.cm.u{align-self:flex-end;background:#3F51B5;color:#fff}
+.cm.a{align-self:flex-start;background:#f5f6fa;border:1px solid #e0e4f0;color:#37474f}
+.cm.a strong{color:#1a237e}.cm.a em{color:#455a64}.cm.a code{background:#e8eaf6;border-radius:3px;padding:1px 4px;font-size:.88em;font-family:monospace}.cm.a ul,.cm.a ol{padding-left:1.2em}.cm.a li{margin:.1em 0}.cm.a a{color:#3F51B5}
+.cm.s{align-self:center;color:#b0bec5;font-size:.66rem;font-style:italic;background:transparent}
+.cft{padding:8px;border-top:1px solid #e8eaf0;display:flex;gap:5px;flex-shrink:0}
+.cft textarea{flex:1;background:#fff;border:1px solid #e0e4f0;border-radius:6px;color:#37474f;padding:6px 8px;font-size:.74rem;resize:none;height:36px;line-height:1.4;font-family:inherit}
+.cft textarea:focus{outline:none;border-color:#3F51B5}
+.cft button{background:#3F51B5;border:none;border-radius:6px;color:#fff;padding:0 10px;cursor:pointer;font-size:.9rem}
+.cft button:hover{background:#303f9f}
+.cft button:disabled{background:#e0e0e0;cursor:not-allowed}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d0d5e8;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>🧠 Affective Lab <span class="badge">AI-POWERED</span></h1>
+  <span style="font-size:.7rem;color:#b0bec5">Physiological Signal Analysis</span>
+</div>
+
+<div class="layout">
+
+  <!-- ════ SIDEBAR ════ -->
+  <div class="sidebar">
+
+    <div class="sb">
+      <div class="sb-lbl">📂 Dataset</div>
+      <div class="dz" id="dz">
+        <div class="dz-icon">📁</div>
+        <label class="fl" for="finput">Choose CSV</label>
+        <input type="file" id="finput" accept=".csv"/>
+        <p>or drag & drop</p>
+        <div id="fname"></div>
+      </div>
+      <div class="spin" id="sp1"><span class="ring"></span>Detecting columns…</div>
+      <div class="errmsg" id="er1"></div>
+    </div>
+
+    <div class="sb" id="colSec" style="display:none">
+      <div class="sb-lbl">🔍 Detected Signals</div>
+      <div class="cbadges" id="cbadges"></div>
+    </div>
+
+    <div class="sb">
+      <div class="sb-lbl">⚙️ Analyses</div>
+      <div class="alist" id="alist"></div>
+      <div class="spin" id="sp2"><span class="ring"></span>Running…</div>
+      <div class="errmsg" id="er2"></div>
+      <button class="btn btn-red" id="runBtn" disabled>🔬 Run Analysis</button>
+    </div>
+
+    <div class="sb" id="ptSec" style="display:none">
+      <div class="sb-lbl">📈 Select Plots</div>
+      <div class="ptlist" id="ptlist"></div>
+      <button class="btn btn-blue" id="plotBtn">📊 Plot Selected</button>
+      <button class="btn btn-blue" id="plotAllBtn" style="margin-top:5px;background:#283593">⚡ Plot All</button>
+      <button class="btn btn-blue" id="savePngBtn" style="margin-top:5px;background:#1b5e20">📄 Save Report (PDF)</button>
+      <button class="btn btn-blue" id="saveCsvBtn" style="margin-top:5px;background:#4a148c">📋 Save Features (CSV)</button>
+    </div>
+
+  </div>
+
+  <!-- ════ MAIN ════ -->
+  <div class="main" id="main">
+    <div class="empty">
+      <span class="eico">📊</span>
+      Upload a CSV file to begin.<br>Claude AI will detect your signal columns automatically.
+    </div>
+  </div>
+
+  <!-- ════ CHAT ════ -->
+  <div class="chat hidden" id="chatPanel">
+    <div class="chat-resize" id="chatResize"></div>
+    <div class="chat-hd">
+      <div class="cdot" id="cdot"></div>Ask for Data Insight
+      <button class="chat-expand" id="chatExpand" title="Expand / collapse">⇔</button>
+    </div>
+    <div class="cmsgs" id="cmsgs"><div class="cm s">Run an analysis to activate.</div></div>
+    <div class="cft">
+      <textarea id="cinput" placeholder="Ask about the data…" disabled></textarea>
+      <button id="csend" disabled>➤</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════════════════════
+// CHART ENGINE — native Canvas 2D, no dependencies
+// ══════════════════════════════════════════════════════════════════
+class Chart {
+  constructor(el, cfg) {
+    this.el  = typeof el === 'string' ? document.getElementById(el) : el;
+    this.cfg = cfg;
+    if (!this.el) return;
+    this.PAD = {l:60,r:18,t:18,b:44};
+    this.c   = document.createElement('canvas');
+    this.c.style.cssText = 'display:block;width:100%;height:100%;cursor:crosshair;touch-action:none;';
+    this.el.appendChild(this.c);
+    this.ctx = this.c.getContext('2d');
+    this._size();
+    this._bounds();
+    this.vx0=this.bx0; this.vx1=this.bx1;
+    this.vy0=this.by0; this.vy1=this.by1;
+    this._events();
+    this._draw();
+    this._ro = new ResizeObserver(()=>{this._size();this._draw();});
+    this._ro.observe(this.el);
+  }
+
+  _size() {
+    const dpr=window.devicePixelRatio||1;
+    this.W=this.el.clientWidth||600;
+    this.H=this.el.clientHeight||280;
+    this.c.width=this.W*dpr; this.c.height=this.H*dpr;
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  _bounds() {
+    const T=this.cfg.type||'line';
+    if(T==='heatmap'){const n=(this.cfg.labels||[]).length||1;this.bx0=0;this.bx1=n;this.by0=0;this.by1=n;return;}
+    if(T==='circumplex'){this.bx0=-1.2;this.bx1=1.2;this.by0=-0.1;this.by1=1.1;return;}
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    (this.cfg.traces||[]).forEach(t=>{
+      (t.x||[]).forEach(v=>{if(v!=null&&isFinite(v)){x0=Math.min(x0,v);x1=Math.max(x1,v);}});
+      (t.y||[]).forEach(v=>{if(v!=null&&isFinite(v)){y0=Math.min(y0,v);y1=Math.max(y1,v);}});
+    });
+    (this.cfg.markers||[]).forEach(({x,y})=>{
+      if(x!=null&&isFinite(x)){x0=Math.min(x0,x);x1=Math.max(x1,x);}
+      if(y!=null&&isFinite(y)){y0=Math.min(y0,y);y1=Math.max(y1,y);}
+    });
+    (this.cfg.hlines||[]).forEach(h=>{if(h.y!=null){y0=Math.min(y0,h.y);y1=Math.max(y1,h.y);}});
+    if(!isFinite(x0)){x0=0;x1=1;} if(!isFinite(y0)){y0=0;y1=1;}
+    const xp=Math.max((x1-x0)*0.02,1e-9),yp=Math.max((y1-y0)*0.1,1e-9);
+    this.bx0=x0-xp;this.bx1=x1+xp;this.by0=y0-yp;this.by1=y1+yp;
+  }
+
+  cx(v){const{l,r}=this.PAD;return l+(v-this.vx0)/(this.vx1-this.vx0)*(this.W-l-r);}
+  cy(v){const{t,b}=this.PAD;return this.H-b-(v-this.vy0)/(this.vy1-this.vy0)*(this.H-t-b);}
+  xv(px){return this.vx0+(px-this.PAD.l)/(this.W-this.PAD.l-this.PAD.r)*(this.vx1-this.vx0);}
+  yv(py){return this.vy0+(this.H-this.PAD.b-py)/(this.H-this.PAD.t-this.PAD.b)*(this.vy1-this.vy0);}
+  fmt(v){if(!isFinite(v))return'';const a=Math.abs(v);if(a===0)return'0';if(a>=1e5)return(v/1e3).toFixed(0)+'k';if(a>=100)return v.toFixed(0);if(a>=10)return v.toFixed(1);if(a>=1)return v.toFixed(2);return v.toFixed(3);}
+
+  _draw() {
+    const ctx=this.ctx,W=this.W,H=this.H,{l,r,t,b}=this.PAD;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+    // grid
+    ctx.strokeStyle='#f0f2f8'; ctx.lineWidth=1;
+    for(let i=0;i<=5;i++){
+      const f=i/5;
+      const yp=this.cy(this.vy0+f*(this.vy1-this.vy0));
+      const xp=this.cx(this.vx0+f*(this.vx1-this.vx0));
+      ctx.beginPath();ctx.moveTo(l,yp);ctx.lineTo(W-r,yp);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(xp,t);ctx.lineTo(xp,H-b);ctx.stroke();
+    }
+    ctx.strokeStyle='#d0d5e8'; ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(l,H-b);ctx.lineTo(W-r,H-b);ctx.stroke();
+    // tick labels
+    ctx.fillStyle='#90a4ae'; ctx.font='10px monospace';
+    for(let i=0;i<=5;i++){
+      const f=i/5;
+      ctx.textAlign='right'; ctx.textBaseline='middle';
+      ctx.fillText(this.fmt(this.vy0+f*(this.vy1-this.vy0)),l-4,this.cy(this.vy0+f*(this.vy1-this.vy0)));
+      ctx.textAlign='center'; ctx.textBaseline='top';
+      ctx.fillText(this.fmt(this.vx0+f*(this.vx1-this.vx0)),this.cx(this.vx0+f*(this.vx1-this.vx0)),H-b+4);
+    }
+    if(this.cfg.yLabel){ctx.save();ctx.translate(13,t+(H-t-b)/2);ctx.rotate(-Math.PI/2);ctx.fillStyle='#546e7a';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(this.cfg.yLabel,0,0);ctx.restore();}
+    if(this.cfg.xLabel){ctx.fillStyle='#90a4ae';ctx.font='10px sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(this.cfg.xLabel,W-r,H-2);}
+    // clipped region
+    ctx.save();
+    ctx.beginPath();ctx.rect(l,t,W-l-r,H-t-b);ctx.clip();
+    const T=this.cfg.type||'line';
+    if(T==='line'||T==='area') this._lines();
+    if(T==='scatter')          this._scatter();
+    if(T==='bar')              this._bars();
+    if(T==='heatmap')          this._heatmap();
+    if(T==='circumplex')       this._circumplex();
+    this._hlines();
+    this._markers();
+    this._arrows();
+    ctx.restore();
+  }
+
+  _lines() {
+    const COLS=['#3F51B5','#e53935','#43a047','#fb8c00','#8e24aa','#00acc1','#795548','#b0bec5'];
+    (this.cfg.traces||[]).forEach((tr,ti)=>{
+      const col=tr.color||COLS[ti%COLS.length];
+      const xs=tr.x||[],ys=tr.y||[];
+      if(!xs.length)return;
+      if(this.cfg.type==='area'){
+        const yb=this.cy(Math.max(this.vy0,0));
+        this.ctx.beginPath();
+        let first=true,lastX=0;
+        xs.forEach((xv,i)=>{
+          const yv=ys[i];
+          if(xv==null||yv==null||!isFinite(xv)||!isFinite(yv))return;
+          if(first){this.ctx.moveTo(this.cx(xv),yb);this.ctx.lineTo(this.cx(xv),this.cy(yv));first=false;lastX=this.cx(xv);}
+          else{this.ctx.lineTo(this.cx(xv),this.cy(yv));lastX=this.cx(xv);}
+        });
+        if(!first){this.ctx.lineTo(lastX,yb);}
+        this.ctx.closePath();
+        const g=this.ctx.createLinearGradient(0,this.PAD.t,0,this.H-this.PAD.b);
+        g.addColorStop(0,col+'30');g.addColorStop(1,col+'06');
+        this.ctx.fillStyle=g;this.ctx.fill();
+      }
+      this.ctx.beginPath();this.ctx.strokeStyle=col;this.ctx.lineWidth=tr.width||1.6;this.ctx.lineJoin='round';
+      let down=false;
+      xs.forEach((xv,i)=>{
+        const yv=ys[i];
+        if(xv==null||yv==null||!isFinite(xv)||!isFinite(yv)){down=false;return;}
+        if(!down){this.ctx.moveTo(this.cx(xv),this.cy(yv));down=true;}
+        else this.ctx.lineTo(this.cx(xv),this.cy(yv));
+      });
+      this.ctx.stroke();
+    });
+  }
+
+  _scatter() {
+    const COLS=['#3F51B5','#e53935','#43a047','#fb8c00','#8e24aa'];
+    (this.cfg.traces||[]).forEach((tr,ti)=>{
+      this.ctx.fillStyle=(tr.color||COLS[ti%COLS.length])+'99';
+      (tr.x||[]).forEach((xv,i)=>{
+        const yv=(tr.y||[])[i];
+        if(xv==null||yv==null||!isFinite(xv)||!isFinite(yv))return;
+        this.ctx.beginPath();this.ctx.arc(this.cx(xv),this.cy(yv),2.5,0,Math.PI*2);this.ctx.fill();
+      });
+    });
+  }
+
+  _bars() {
+    const tr=(this.cfg.traces||[])[0];if(!tr)return;
+    const edges=tr.edges||[],counts=tr.counts||[];
+    const yb=this.cy(Math.max(this.vy0,0));
+    counts.forEach((yv,i)=>{
+      if(yv==null||!isFinite(yv))return;
+      const x0=this.cx(edges[i]??i),x1=this.cx(edges[i+1]??(i+1));
+      const yt=this.cy(yv),w=Math.max(x1-x0-1,1),h=yb-yt;
+      if(h<=0)return;
+      this.ctx.fillStyle=(tr.color||'#3F51B5')+'cc';
+      this.ctx.fillRect(x0+0.5,yt,w,h);
+    });
+  }
+
+  _heatmap() {
+    const{matrix,labels}=this.cfg;if(!matrix||!labels)return;
+    const n=labels.length,{l,r,t,b}=this.PAD,W=this.W,H=this.H;
+    const cw=(W-l-r)/n,ch=(H-t-b)/n;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+      const v=matrix[i][j];
+      let rv,gv,bv;
+      if(v>=0){rv=Math.round(200+v*55);gv=Math.round(220-v*100);bv=Math.round(255-v*100);}
+      else{rv=Math.round(255+v*100);gv=Math.round(255+v*100);bv=Math.round(200-v*55);}
+      this.ctx.fillStyle=`rgb(${rv},${gv},${bv})`;
+      this.ctx.fillRect(l+j*cw+1,t+i*ch+1,cw-2,ch-2);
+      this.ctx.fillStyle=Math.abs(v)>0.5?'#fff':'#333';
+      this.ctx.font='bold 11px monospace';this.ctx.textAlign='center';this.ctx.textBaseline='middle';
+      this.ctx.fillText(v.toFixed(2),l+(j+0.5)*cw,t+(i+0.5)*ch);
+    }
+    this.ctx.fillStyle='#546e7a';this.ctx.font='bold 10px sans-serif';
+    labels.forEach((lbl,i)=>{
+      this.ctx.textAlign='center';this.ctx.textBaseline='top';
+      this.ctx.fillText(lbl.toUpperCase(),l+(i+0.5)*cw,H-b+4);
+      this.ctx.textAlign='right';this.ctx.textBaseline='middle';
+      this.ctx.fillText(lbl.toUpperCase(),l-4,t+(i+0.5)*ch);
+    });
+  }
+
+  _circumplex() {
+    const Q=[
+      {x:[-1.2,0],y:[0.5,1.1],c:'#fff8f0',lbl:'Stressed / Anxious',lx:-0.6,ly:0.95},
+      {x:[0,1.2], y:[0.5,1.1],c:'#fffde7',lbl:'Excited / Happy',   lx:0.6, ly:0.95},
+      {x:[-1.2,0],y:[-0.1,0.5],c:'#f0f4ff',lbl:'Sad / Bored',      lx:-0.6,ly:0.1},
+      {x:[0,1.2], y:[-0.1,0.5],c:'#f0fff4',lbl:'Calm / Relaxed',   lx:0.6, ly:0.1},
+    ];
+    Q.forEach(q=>{
+      this.ctx.fillStyle=q.c;
+      this.ctx.fillRect(this.cx(q.x[0]),this.cy(q.y[1]),this.cx(q.x[1])-this.cx(q.x[0]),this.cy(q.y[0])-this.cy(q.y[1]));
+      this.ctx.fillStyle='#b0bec5';this.ctx.font='bold 10px sans-serif';this.ctx.textAlign='center';this.ctx.textBaseline='middle';
+      this.ctx.fillText(q.lbl,this.cx(q.lx),this.cy(q.ly));
+    });
+    this.ctx.strokeStyle='#d0d5e8';this.ctx.lineWidth=1;this.ctx.setLineDash([4,3]);
+    [[this.bx0,0.5,this.bx1,0.5],[0,this.by0,0,this.by1]].forEach(([x0,y0,x1,y1])=>{
+      this.ctx.beginPath();this.ctx.moveTo(this.cx(x0),this.cy(y0));this.ctx.lineTo(this.cx(x1),this.cy(y1));this.ctx.stroke();
+    });
+    this.ctx.setLineDash([]);
+    if(this.cfg.point){
+      const{x,y,label}=this.cfg.point;
+      const px=this.cx(x),py=this.cy(y);
+      this.ctx.beginPath();this.ctx.arc(px,py,12,0,Math.PI*2);this.ctx.fillStyle='#e5393522';this.ctx.fill();
+      this.ctx.beginPath();this.ctx.arc(px,py,6,0,Math.PI*2);this.ctx.fillStyle='#e53935';this.ctx.fill();
+      this.ctx.fillStyle='#c62828';this.ctx.font='bold 12px sans-serif';this.ctx.textAlign='left';this.ctx.textBaseline='middle';
+      this.ctx.fillText(label||'',px+14,py);
+    }
+  }
+
+  _hlines() {
+    (this.cfg.hlines||[]).forEach(h=>{
+      if(h.y==null)return;
+      const y=this.cy(h.y);
+      this.ctx.strokeStyle=h.color||'#999';this.ctx.lineWidth=1.2;this.ctx.setLineDash([5,4]);
+      this.ctx.beginPath();this.ctx.moveTo(this.PAD.l,y);this.ctx.lineTo(this.W-this.PAD.r,y);this.ctx.stroke();
+      this.ctx.setLineDash([]);
+      if(h.label){this.ctx.fillStyle=h.color||'#999';this.ctx.font='10px sans-serif';this.ctx.textAlign='left';this.ctx.textBaseline='bottom';this.ctx.fillText(h.label,this.PAD.l+2,y-2);}
+    });
+  }
+
+  _markers() {
+    if(!this.cfg.markers||!this.cfg.markers.length)return;
+    this.ctx.fillStyle='#e53935';
+    this.cfg.markers.forEach(({x,y})=>{
+      if(x==null||y==null||!isFinite(x)||!isFinite(y))return;
+      this.ctx.beginPath();this.ctx.arc(this.cx(x),this.cy(y),4,0,Math.PI*2);this.ctx.fill();
+    });
+  }
+
+  _arrows() {
+    (this.cfg.arrows||[]).forEach(ar=>{
+      const ox=this.cx(0),oy=this.cy(0),tx=this.cx(ar.x),ty=this.cy(ar.y);
+      this.ctx.strokeStyle=ar.color||'#e53935';this.ctx.lineWidth=2;
+      this.ctx.beginPath();this.ctx.moveTo(ox,oy);this.ctx.lineTo(tx,ty);this.ctx.stroke();
+      const ang=Math.atan2(ty-oy,tx-ox),s=9;
+      this.ctx.fillStyle=ar.color||'#e53935';
+      this.ctx.beginPath();this.ctx.moveTo(tx,ty);
+      this.ctx.lineTo(tx-Math.cos(ang-.4)*s,ty-Math.sin(ang-.4)*s);
+      this.ctx.lineTo(tx-Math.cos(ang+.4)*s,ty-Math.sin(ang+.4)*s);
+      this.ctx.closePath();this.ctx.fill();
+      if(ar.label){this.ctx.fillStyle='#c62828';this.ctx.font='bold 10px sans-serif';this.ctx.textAlign='center';this.ctx.textBaseline='middle';this.ctx.fillText(ar.label,tx+12*Math.cos(ang),ty+12*Math.sin(ang));}
+    });
+  }
+
+  _events() {
+    const c=this.c;
+    c.addEventListener('wheel',e=>{
+      e.preventDefault();
+      const rc=c.getBoundingClientRect();
+      const mx=(e.clientX-rc.left)*this.W/rc.width;
+      const xv=this.xv(mx),yv=this.yv((e.clientY-rc.top)*this.H/rc.height);
+      const f=e.deltaY<0?0.85:1.18;
+      this.vx0=xv+(this.vx0-xv)*f;this.vx1=xv+(this.vx1-xv)*f;
+      this.vy0=yv+(this.vy0-yv)*f;this.vy1=yv+(this.vy1-yv)*f;
+      this._draw();
+    },{passive:false});
+    let drag=false,lx=0,ly=0;
+    c.addEventListener('mousedown',e=>{drag=true;lx=e.clientX;ly=e.clientY;c.style.cursor='grabbing';});
+    window.addEventListener('mouseup',()=>{drag=false;c.style.cursor='crosshair';});
+    window.addEventListener('mousemove',e=>{
+      if(!drag)return;
+      const rc=c.getBoundingClientRect(),sx=this.W/rc.width,sy=this.H/rc.height;
+      const dx=(e.clientX-lx)*sx,dy=(e.clientY-ly)*sy;
+      const xr=this.vx1-this.vx0,yr=this.vy1-this.vy0;
+      this.vx0-=dx/(this.W-this.PAD.l-this.PAD.r)*xr;
+      this.vx1-=dx/(this.W-this.PAD.l-this.PAD.r)*xr;
+      this.vy0+=dy/(this.H-this.PAD.t-this.PAD.b)*yr;
+      this.vy1+=dy/(this.H-this.PAD.t-this.PAD.b)*yr;
+      lx=e.clientX;ly=e.clientY;this._draw();
+    });
+    c.addEventListener('dblclick',()=>{this.vx0=this.bx0;this.vx1=this.bx1;this.vy0=this.by0;this.vy1=this.by1;this._draw();});
+  }
+
+  destroy(){if(this._ro)this._ro.disconnect();if(this.c&&this.c.parentNode)this.c.parentNode.removeChild(this.c);}
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PLOT REGISTRY
+// Each entry: id, title, section, legend[], height (optional)
+// ══════════════════════════════════════════════════════════════════
+const PLOT_DEFS = [
+  // ── Overview ──────────────────────────────────────────────────
+  {id:'raw_overview',          title:'Raw Signals Overview',                    section:'Overview',
+   legend:[['#3F51B5','EDA'],['#e53935','HR'],['#43a047','SpO2']]},
+
+  // ── EDA continuous ─────────────────────────────────────────────
+  {id:'eda_raw',               title:'EDA — Raw Signal',                        section:'EDA / GSR',
+   legend:[['#b0bec5','Raw EDA (µS)']]},
+  {id:'eda_cleaned',           title:'EDA — Cleaned (filtered)',                section:'EDA / GSR',
+   legend:[['#43a047','Cleaned']]},
+  {id:'eda_scl',               title:'SCL — Skin Conductance Level (Tonic)',    section:'EDA / GSR',
+   legend:[['#fb8c00','SCL baseline']]},
+  {id:'eda_scr',               title:'SCR — Skin Conductance Response (Phasic)',section:'EDA / GSR',
+   legend:[['#e53935','SCR phasic']]},
+  {id:'eda_scr_peaks',         title:'SCR Peak Events (Amplitude × Time)',      section:'EDA / GSR',
+   legend:[['#c62828','● Specific SCR'],['#9c27b0','● NS-SCR']]},
+  {id:'eda_decomp',            title:'EDA Full Decomposition Overlay',          section:'EDA / GSR',
+   legend:[['#43a047','Cleaned'],['#fb8c00','SCL'],['#e53935','SCR'],['#c62828','● SCR Peak'],['#9c27b0','● NS-SCR']]},
+  {id:'eda_auc',               title:'SCR Cumulative AUC (Arousal Integral)',   section:'EDA / GSR',
+   legend:[['#3F51B5','Cumulative SCR AUC']]},
+
+  // ── EDA windowed (10-bin averages) ─────────────────────────────
+  {id:'eda_windowed_scl',      title:'SCL — Time-Windowed Average (10 bins)',   section:'EDA Windowed',
+   legend:[['#fb8c00','Mean SCL per window']]},
+  {id:'eda_windowed_scr',      title:'|SCR| — Time-Windowed Average (10 bins)',  section:'EDA Windowed',
+   legend:[['#e53935','Mean |SCR| per window']]},
+  {id:'eda_windowed_rate',     title:'SCR Rate — Time-Windowed (/min per bin)', section:'EDA Windowed',
+   legend:[['#8e24aa','SCR rate per window']]},
+  {id:'eda_windowed_eda',      title:'EDA Mean — Time-Windowed (10 bins)',      section:'EDA Windowed',
+   legend:[['#3F51B5','Mean EDA per window']]},
+
+  // ── EDA distributions & relationships ──────────────────────────
+  {id:'eda_scl_hist',          title:'SCL Amplitude Distribution',              section:'EDA / GSR',
+   legend:[['#fb8c00','SCL bins']]},
+  {id:'eda_scr_amp_hist',      title:'SCR Peak Amplitude Distribution',         section:'EDA / GSR',
+   legend:[['#e53935','SCR amplitude bins']]},
+  {id:'eda_ipi_hist',          title:'Inter-Peak Interval (IPI) Distribution',  section:'EDA / GSR',
+   legend:[['#8e24aa','IPI (s) bins']]},
+  {id:'eda_latency_hist',      title:'SCR Latency Distribution',                section:'EDA / GSR',
+   legend:[['#00acc1','Latency (s) bins']]},
+  {id:'eda_scl_vs_scr',        title:'SCL vs SCR Scatter',                     section:'EDA / GSR',
+   legend:[['#3F51B5','SCL × SCR']]},
+
+  // ── HR continuous ──────────────────────────────────────────────
+  {id:'hr_raw',                title:'Heart Rate — Raw',                        section:'HR / HRV',
+   legend:[['#ffcdd2','Raw HR']]},
+  {id:'hr_smoothed',           title:'Heart Rate — Smoothed + Mean',            section:'HR / HRV',
+   legend:[['#e53935','Smoothed HR'],['#3F51B5','Mean']]},
+  {id:'hr_hist',               title:'HR Distribution',                         section:'HR / HRV',
+   legend:[['#e53935','BPM bins']]},
+  {id:'hr_poincare',           title:'Poincaré Plot — SD1 / SD2 (HRV)',        section:'HR / HRV',
+   legend:[['#673ab7','RR(n) vs RR(n+1)']]},
+  {id:'hr_psd',                title:'Power Spectral Density (LF / HF / LF÷HF)',section:'HR / HRV',
+   legend:[['#3F51B5','PSD'],['#fb8c00','LF 0.04–0.15 Hz'],['#e53935','HF 0.15–0.4 Hz']]},
+
+  // ── HR windowed (all 6 time-domain HRV metrics per window) ────
+  {id:'hr_windowed_hr',    title:'Mean HR — 10 Time Windows',    section:'HR Windowed',legend:[['#e53935','Mean HR (BPM)']]},
+  {id:'hr_windowed_rr',    title:'Mean RR — 10 Time Windows',    section:'HR Windowed',legend:[['#673ab7','Mean RR (ms)']]},
+  {id:'hr_windowed_sdnn',  title:'SDNN — 10 Time Windows',       section:'HR Windowed',legend:[['#3F51B5','SDNN (ms)']]},
+  {id:'hr_windowed_rmssd', title:'RMSSD — 10 Time Windows',      section:'HR Windowed',legend:[['#43a047','RMSSD (ms)']]},
+  {id:'hr_windowed_nn50',  title:'NN50 — 10 Time Windows',       section:'HR Windowed',legend:[['#fb8c00','NN50 (beats)']]},
+  {id:'hr_windowed_pnn50', title:'pNN50 — 10 Time Windows',      section:'HR Windowed',legend:[['#8e24aa','pNN50 (%)']]},
+
+  // ── SpO2 ───────────────────────────────────────────────────────
+  {id:'spo2_raw',              title:'SpO2 — Blood Oxygen',                     section:'SpO2',
+   legend:[['#43a047','SpO2'],['#fb8c00','95%'],['#e53935','90%']]},
+  {id:'spo2_hist',             title:'SpO2 Distribution',                       section:'SpO2',
+   legend:[['#43a047','SpO2 % bins']]},
+  {id:'spo2_windowed',         title:'SpO2 — Time-Windowed Average (10 bins)', section:'SpO2',
+   legend:[['#43a047','Mean SpO2 per window']]},
+
+  // ── Generic ────────────────────────────────────────────────────
+  {id:'emg_raw',    title:'EMG — Raw',            section:'EMG',         legend:[['#fb8c00','EMG']]},
+  {id:'emg_hist',   title:'EMG Distribution',     section:'EMG',         legend:[['#fb8c00','Bins']]},
+  {id:'emg_windowed',title:'EMG Windowed',         section:'EMG',         legend:[['#fb8c00','Mean']]},
+  {id:'eeg_raw',    title:'EEG — Raw',            section:'EEG',         legend:[['#8e24aa','EEG']]},
+  {id:'eeg_hist',   title:'EEG Distribution',     section:'EEG',         legend:[['#8e24aa','Bins']]},
+  {id:'eeg_windowed',title:'EEG Windowed',         section:'EEG',         legend:[['#8e24aa','Mean']]},
+  {id:'temp_raw',   title:'Temperature — Raw',    section:'Temp',        legend:[['#00acc1','Temp °C']]},
+  {id:'temp_hist',  title:'Temperature Dist.',    section:'Temp',        legend:[['#00acc1','Bins']]},
+  {id:'temp_windowed',title:'Temp Windowed',       section:'Temp',        legend:[['#00acc1','Mean']]},
+  {id:'resp_raw',   title:'Respiration — Raw',    section:'Respiration', legend:[['#43a047','Resp']]},
+  {id:'resp_hist',  title:'Respiration Dist.',    section:'Respiration', legend:[['#43a047','Bins']]},
+  {id:'resp_windowed',title:'Resp Windowed',       section:'Respiration', legend:[['#43a047','Mean']]},
+  {id:'accel_raw',  title:'Accelerometer — Raw',  section:'Accel',       legend:[['#e53935','Accel']]},
+  {id:'accel_hist', title:'Accelerometer Dist.',  section:'Accel',       legend:[['#e53935','Bins']]},
+  {id:'accel_windowed',title:'Accel Windowed',     section:'Accel',       legend:[['#e53935','Mean']]},
+
+  // ── Cross-signal ───────────────────────────────────────────────
+  {id:'cross_eda_vs_hr',       title:'EDA vs HR — Scatter',                    section:'Cross-Signal',legend:[['#3F51B5','EDA × HR']]},
+  {id:'cross_eda_vs_spo2',     title:'EDA vs SpO2 — Scatter',                  section:'Cross-Signal',legend:[['#e53935','EDA × SpO2']]},
+  {id:'cross_hr_vs_spo2',      title:'HR vs SpO2 — Scatter',                   section:'Cross-Signal',legend:[['#43a047','HR × SpO2']]},
+  {id:'cross_scl_vs_hr',       title:'SCL vs HR — Scatter',                    section:'Cross-Signal',legend:[['#fb8c00','SCL × HR']]},
+  {id:'cross_arousal_timeline',title:'Arousal Timeline (EDA + HR synchronized)',section:'Cross-Signal',
+   legend:[['#3F51B5','EDA (µS)'],['#e53935','HR (BPM)']]},
+  {id:'cross_stress_heatmap',  title:'Stress Heatmap (Signal × Time Window)',   section:'Cross-Signal',
+   legend:[['#3F51B5','Low'],['#fb8c00','Mid'],['#e53935','High']], height:180},
+  {id:'correlation',           title:'Signal Correlation Matrix',               section:'Cross-Signal',legend:[]},
+
+  // ── Emotion / PCA ──────────────────────────────────────────────
+  {id:'emotion_circumplex',    title:'Valence-Arousal Circumplex',              section:'Emotion',legend:[]},
+  {id:'pca_biplot',            title:'PCA Biplot',                              section:'PCA',legend:[['#3F51B5','Samples'],['#e53935','Loadings']]},
+  {id:'pca_scree',             title:'PCA Scree Plot',                          section:'PCA',legend:[['#3F51B5','Explained variance %']]},
+];
+const PLOT_MAP = Object.fromEntries(PLOT_DEFS.map(d=>[d.id,d]));
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+let SID=null, CMAP={}, SIGS=[], SEL=new Set(), RES=null, CHARTS={};
+
+const ANALYSES=[
+  {id:'eda',     icon:'⚡', label:'EDA / GSR',          sub:'SCL + SCR decomposition',   req:'eda'},
+  {id:'hr',      icon:'❤️',  label:'Heart Rate + HRV',   sub:'RMSSD, SDNN, Poincaré',    req:'hr'},
+  {id:'spo2',    icon:'🩸', label:'SpO2',                sub:'Oxygen & desaturation',     req:'spo2'},
+  {id:'emg',     icon:'💪', label:'EMG',                 sub:'Muscle activity',           req:'emg'},
+  {id:'eeg',     icon:'🔬', label:'EEG',                 sub:'Brainwave signal',          req:'eeg'},
+  {id:'temp',    icon:'🌡️', label:'Temperature',         sub:'Skin thermal signal',       req:'temp'},
+  {id:'resp',    icon:'🌬️', label:'Respiration',         sub:'Breathing pattern',         req:'resp'},
+  {id:'accel',   icon:'📳', label:'Accelerometer',       sub:'Movement signal',           req:'accel'},
+  {id:'emotion', icon:'🎭', label:'Emotion Dimensions',  sub:'Arousal-Valence circumplex',req:null},
+  {id:'pca',     icon:'🔢', label:'PCA + Correlation',   sub:'Multi-signal analysis',     req:null},
+];
+
+function buildAnalysisList(){
+  const el=document.getElementById('alist');
+  if(!el)return;
+  el.innerHTML='';
+  ANALYSES.forEach(a=>{
+    const ok=!a.req||SIGS.includes(a.req);
+    const d=document.createElement('div');
+    d.className='aitem'+(ok?'':' off');
+    d.innerHTML=`<span class="aico">${a.icon}</span>
+      <div style="flex:1"><div class="albl">${a.label}</div><div class="asub">${ok?a.sub:'Not in dataset'}</div></div>
+      <div class="chk"></div>`;
+    if(ok){
+      d.addEventListener('click',()=>{
+        if(SEL.has(a.id)){SEL.delete(a.id);d.classList.remove('on');}
+        else{SEL.add(a.id);d.classList.add('on');}
+        document.getElementById('runBtn').disabled=SEL.size===0;
+      });
+    }
+    el.appendChild(d);
+  });
+}
+buildAnalysisList();
+
+// ══════════════════════════════════════════════════════════════════
+// UPLOAD
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('finput').addEventListener('change',function(){if(this.files[0])doUpload(this.files[0]);});
+const dz=document.getElementById('dz');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('over');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.name.toLowerCase().endsWith('.csv'))doUpload(f);
+});
+
+async function doUpload(file){
+  document.getElementById('fname').textContent='📄 '+file.name;
+  document.getElementById('colSec').style.display='none';
+  document.getElementById('ptSec').style.display='none';
+  SEL.clear();
+  document.querySelectorAll('.aitem.on').forEach(e=>e.classList.remove('on'));
+  document.getElementById('runBtn').disabled=true;
+  showSpin('sp1');hideEl('er1');
+  setMain('<div class="empty"><span class="eico">⏳</span>Uploading and detecting columns…</div>');
+  try{
+    const fd=new FormData();fd.append('csvfile',file);
+    const resp=await fetch('/upload',{method:'POST',body:fd});
+    hideSpin('sp1');
+    const data=await resp.json();
+    if(!resp.ok||data.error){showErr('er1',data.error,data.detail);return;}
+    SID=data.sessionId; CMAP=data.columnMap||{};
+    SIGS=[...new Set(Object.values(CMAP).filter(v=>v!=='unknown'&&v!=='time'&&v!=='label'))];
+    buildAnalysisList();showColBadges(CMAP);showPreview(data);
+  }catch(e){hideSpin('sp1');showErr('er1','Upload failed: '+e.message);}
+}
+
+function showColBadges(cmap){
+  const el=document.getElementById('cbadges');if(!el)return;
+  el.innerHTML=Object.entries(cmap)
+    .filter(([,t])=>t!=='unknown')
+    .map(([col,type])=>`<div class="cbadge">${esc(col)} → <b>${type.toUpperCase()}</b></div>`)
+    .join('');
+  document.getElementById('colSec').style.display='block';
+}
+
+function showPreview(data){
+  const headers=data.headers||[],rows=data.previewRows||[],total=data.totalRows||0;
+  const html=`<div class="card">
+    <div class="card-hd"><span>📋 Data Preview</span>
+      <span class="card-hd-sub">${Number(total).toLocaleString()} rows · ${headers.length} cols</span></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(row=>`<tr>${headers.map(h=>`<td>${esc(row[h]??'')}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div></div>`;
+  setMain(html);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RUN ANALYSIS
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('runBtn').addEventListener('click',async function(){
+  if(!SID||SEL.size===0)return;
+  this.disabled=true;showSpin('sp2');hideEl('er2');
+  try{
+    const resp=await fetch('/analyze',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sessionId:SID,selectedAnalyses:[...SEL]})
+    });
+    hideSpin('sp2');this.disabled=false;
+    const data=await resp.json();
+    if(!resp.ok||data.error){showErr('er2',data.error,data.detail);return;}
+    RES=data.results;
+    showResults(RES);openChat();
+  }catch(e){hideSpin('sp2');this.disabled=false;showErr('er2','Analysis failed: '+e.message);}
+});
+
+// ══════════════════════════════════════════════════════════════════
+// RESULTS — metrics + plot toggle list
+// ══════════════════════════════════════════════════════════════════
+function showResults(res){
+  const main=document.getElementById('main');if(!main)return;
+  [...main.querySelectorAll('.emobar,.mrow,.pcard,.section-hd')].forEach(e=>e.remove());
+
+  const m=res.metrics||{};
+
+  // Emotion bar
+  if(m.emotion){
+    const e=m.emotion;
+    const ap=(e.arousal*100).toFixed(0),vp=((e.valence+1)/2*100).toFixed(0);
+    const sc=e.stress_index<0.35?'sl':e.stress_index<0.65?'sm':'sh';
+    const st=e.stress_index<0.35?'🟢 Low':e.stress_index<0.65?'🟠 Moderate':'🔴 High';
+    const div=document.createElement('div');div.className='emobar';
+    div.innerHTML=`
+      <div><div style="font-size:.6rem;color:#90a4ae;text-transform:uppercase;margin-bottom:2px">State</div>
+      <div class="emostate">${esc(e.emotion_label)}</div></div>
+      <div class="dimwrap"><div class="dimlbl">Arousal</div>
+        <div class="dimtrack"><div class="dimfill" style="width:${ap}%;background:#e53935"></div></div>
+        <div class="dimval">${ap}%</div></div>
+      <div class="dimwrap"><div class="dimlbl">Valence</div>
+        <div class="dimtrack"><div class="dimfill" style="width:${vp}%;background:#43a047"></div></div>
+        <div class="dimval">${e.valence>=0?'+':''}${(e.valence*100).toFixed(0)}%</div></div>
+      <div><div class="dimlbl" style="margin-bottom:4px">Stress</div>
+        <div class="spill ${sc}">${st}</div></div>`;
+    main.appendChild(div);
+  }
+
+  // Label class distribution
+  if(m.labels && m.labels.label_counts){
+    const lc=m.labels.label_counts;
+    const row=document.createElement('div');row.className='mrow';
+    row.innerHTML=`<div class="mchip" style="min-width:160px">
+      <div class="mlbl">Label Classes</div>
+      <div style="font-size:.72rem;color:#3F51B5;margin-top:4px">${
+        Object.entries(lc).map(([k,v])=>`<b>${esc(k)}</b>: ${v}`).join(' · ')
+      }</div></div>`;
+    main.appendChild(row);
+  }
+
+  // Metric chips
+  const MD=[
+    // EDA — SCL
+    ['eda','scl_mean','SCL Mean','µS'],['eda','scl_std','SCL Std','µS'],
+    ['eda','scl_min','SCL Min','µS'],  ['eda','scl_max','SCL Max','µS'],
+    // EDA — SCR
+    ['eda','scr_peaks_count','SCR Peaks','events'],
+    ['eda','scr_rate_per_min','SCR Rate','/min'],
+    ['eda','scr_mean_amplitude','SCR Mean Amp','µS'],
+    ['eda','scr_max_amplitude','SCR Max Amp','µS'],
+    ['eda','scr_std_amplitude','SCR Amp Std','µS'],
+    // EDA — Timing
+    ['eda','scr_mean_latency_s','SCR Latency','s'],
+    ['eda','scr_mean_rise_s','SCR Rise Time','s'],
+    ['eda','scr_mean_recovery_s','SCR Recovery','s'],
+    ['eda','ipi_mean_s','IPI Mean','s'],['eda','ipi_std_s','IPI Std','s'],
+    // EDA — NS-SCR
+    ['eda','ns_scr_count','NS-SCR Count','events'],
+    ['eda','ns_scr_rate_per_min','NS-SCR Rate','/min'],
+    // EDA — AUC & arousal
+    ['eda','auc_scr','AUC SCR','µS·s'],
+    ['eda','auc_eda','AUC EDA','µS·s'],
+    ['eda','arousal_index','Arousal Index',''],
+    ['eda','eda_mean','EDA Mean','µS'],['eda','eda_std','EDA Std','µS'],
+    // HR — time domain
+    ['hr','mean_hr','Mean HR','BPM'],['hr','mean_rr_ms','Mean RR','ms'],
+    ['hr','min_hr','Min HR','BPM'],['hr','max_hr','Max HR','BPM'],
+    ['hr','hr_range','HR Range','BPM'],
+    ['hr','rmssd','RMSSD','ms'],['hr','sdnn','SDNN','ms'],
+    ['hr','nn50','NN50','beats'],['hr','pnn50','pNN50','%'],
+    // HR — frequency domain
+    ['hr','lf_power','LF Power','ms²/Hz'],
+    ['hr','hf_power','HF Power','ms²/Hz'],
+    ['hr','lf_hf_ratio','LF/HF Ratio',''],
+    // HR — nonlinear
+    ['hr','poincare_sd1','SD1','ms'],['hr','poincare_sd2','SD2','ms'],
+    ['hr','sample_entropy','SampEn',''],
+    ['hr','stress_index','Stress Index',''],
+    // SpO2
+    ['spo2','spo2_mean','SpO2 Mean','%'],['spo2','spo2_min','SpO2 Min','%'],
+    ['spo2','spo2_desaturation_pct','Desat','%'],
+    // Generic
+    ['emg','mean','EMG Mean','mV'],['emg','rms','EMG RMS','mV'],
+    ['eeg','mean','EEG Mean','µV'],['eeg','rms','EEG RMS','µV'],
+    ['temp','mean','Temp Mean','°C'],
+    ['resp','mean','Resp Mean',''],['resp','rms','Resp RMS',''],
+    ['accel','mean','Accel Mean',''],['accel','rms','Accel RMS',''],
+  ];
+  const chips=MD.filter(([s,f])=>m[s]&&m[s][f]!=null);
+  if(chips.length){
+    const row=document.createElement('div');row.className='mrow';
+    chips.forEach(([s,f,lbl,unit])=>{
+      const v=m[s][f];
+      row.innerHTML+=`<div class="mchip"><div class="mlbl">${lbl}</div>
+        <div class="mval">${typeof v==='number'?v.toFixed(2):v}</div>
+        <div class="munit">${unit}</div></div>`;
+    });
+    main.appendChild(row);
+  }
+
+  buildPlotToggles(res.available_plots||[]);
+  (res.available_plots||[]).forEach(pid=>ensurePlotCard(pid));
+}
+
+// ──────────────────────────────────────────────────────────────────
+// PLOT TOGGLE SIDEBAR
+// ──────────────────────────────────────────────────────────────────
+function buildPlotToggles(avail){
+  const el=document.getElementById('ptlist');if(!el)return;
+  el.innerHTML='';
+
+  // Group by section
+  const sections={};
+  avail.forEach(pid=>{
+    const def=PLOT_MAP[pid];
+    const sec=def?.section||'Other';
+    if(!sections[sec])sections[sec]=[];
+    sections[sec].push(pid);
+  });
+
+  Object.entries(sections).forEach(([sec,pids])=>{
+    const sh=document.createElement('div');
+    sh.style.cssText='font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#9fa8da;margin:8px 4px 3px';
+    sh.textContent=sec;
+    el.appendChild(sh);
+    pids.forEach(pid=>{
+      const def=PLOT_MAP[pid];
+      const lbl=document.createElement('label');lbl.className='ptrow';
+      lbl.innerHTML=`<input type="checkbox" data-pid="${pid}"/> ${esc(def?.title||pid)}`;
+      el.appendChild(lbl);
+    });
+  });
+
+  document.getElementById('ptSec').style.display=avail.length?'block':'none';
+}
+
+function renderPids(pids){
+  if(!RES||!pids.length)return;
+  pids.forEach(pid=>{
+    ensurePlotCard(pid);
+    const card=document.getElementById('pc-'+pid);
+    if(card)card.style.display='block';
+    if(CHARTS[pid]){CHARTS[pid].destroy();delete CHARTS[pid];}
+    buildChart(pid,RES);
+  });
+  const first=document.getElementById('pc-'+pids[0]);
+  if(first)setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'start'}),60);
+}
+
+document.getElementById('plotBtn').addEventListener('click',()=>{
+  if(!RES)return;
+  const checked=[...document.querySelectorAll('#ptlist input:checked')].map(e=>e.dataset.pid);
+  const unchecked=[...document.querySelectorAll('#ptlist input:not(:checked)')].map(e=>e.dataset.pid);
+  unchecked.forEach(pid=>{const c=document.getElementById('pc-'+pid);if(c)c.style.display='none';});
+  renderPids(checked);
+});
+
+document.getElementById('plotAllBtn').addEventListener('click',()=>{
+  if(!RES)return;
+  document.querySelectorAll('#ptlist input[type="checkbox"]').forEach(cb=>cb.checked=true);
+  renderPids(RES.available_plots||[]);
+});
+
+// ══════════════════════════════════════════════════════════════════
+// EXPORT — PDF (metrics table page 1, one chart per page after)
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('savePngBtn').addEventListener('click', exportPdf);
+
+async function exportPdf(){
+  if(!RES){ alert('Run an analysis first.'); return; }
+  if(typeof window.jspdf === 'undefined'){
+    alert('PDF library not loaded yet — please wait a moment and try again.'); return;
+  }
+
+  const { jsPDF } = window.jspdf;
+
+  // Collect visible chart canvases in DOM order
+  const cards = [...document.querySelectorAll('.pcard')]
+    .filter(c => c.style.display !== 'none');
+  const canvases = cards.map(c => ({
+    canvas: c.querySelector('canvas'),
+    title:  c.querySelector('.pcard-hd span')?.textContent || '',
+  })).filter(o => o.canvas);
+
+  if(!canvases.length){ alert('Plot some charts first, then save.'); return; }
+
+  const btn = document.getElementById('savePngBtn');
+  btn.textContent = '⏳ Generating PDF…'; btn.disabled = true;
+
+  try {
+    // A4 landscape for charts, portrait for table
+    const pdf = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const PW  = pdf.internal.pageSize.getWidth();   // 210
+    const PH  = pdf.internal.pageSize.getHeight();  // 297
+    const MAR = 12;
+
+    // ── HELPER: draw page header ────────────────────────────────────
+    function pageHeader(title){
+      pdf.setFillColor(26,35,126);
+      pdf.rect(0, 0, PW, 14, 'F');
+      pdf.setTextColor(255,255,255);
+      pdf.setFontSize(9); pdf.setFont('helvetica','bold');
+      pdf.text('🧠 Affective Lab — Analysis Report', MAR, 9.5);
+      pdf.setFontSize(8); pdf.setFont('helvetica','normal');
+      pdf.text(title, PW - MAR, 9.5, {align:'right'});
+      pdf.setTextColor(0,0,0);
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // PAGE 1 — Feature Table
+    // ─────────────────────────────────────────────────────────────────
+    pageHeader('Feature Summary  •  ' + new Date().toLocaleString());
+
+    let cy = 20;
+    pdf.setFontSize(13); pdf.setFont('helvetica','bold');
+    pdf.setTextColor(26,35,126);
+    pdf.text('Extracted Feature Values', MAR, cy); cy += 7;
+
+    const m = RES.metrics || {};
+
+    const FEAT_LABELS = {
+      // EDA
+      scl_mean:'SCL Mean (µS)',       scl_std:'SCL Std (µS)',
+      scl_min:'SCL Min (µS)',          scl_max:'SCL Max (µS)',
+      scr_peaks_count:'SCR Peaks',     scr_rate_per_min:'SCR Rate (/min)',
+      scr_mean_amplitude:'SCR Mean Amp (µS)', scr_max_amplitude:'SCR Max Amp (µS)',
+      scr_std_amplitude:'SCR Amp Std', scr_mean_latency_s:'SCR Latency (s)',
+      scr_mean_rise_s:'SCR Rise Time (s)', scr_mean_recovery_s:'SCR Recovery (s)',
+      ipi_mean_s:'IPI Mean (s)',       ipi_std_s:'IPI Std (s)',
+      ns_scr_count:'NS-SCR Count',     ns_scr_rate_per_min:'NS-SCR Rate (/min)',
+      auc_scr:'AUC SCR (µS·s)',        auc_eda:'AUC EDA (µS·s)',
+      arousal_index:'Arousal Index',   duration_min:'Duration (min)',
+      eda_mean:'EDA Mean (µS)',         eda_std:'EDA Std (µS)',
+      // HR
+      mean_hr:'Mean HR (BPM)',         mean_rr_ms:'Mean RR (ms)',
+      min_hr:'Min HR (BPM)',            max_hr:'Max HR (BPM)',
+      hr_range:'HR Range (BPM)',
+      rmssd:'RMSSD (ms)',              sdnn:'SDNN (ms)',
+      nn50:'NN50 (beats)',             pnn50:'pNN50 (%)',
+      lf_power:'LF Power (ms²/Hz)',    hf_power:'HF Power (ms²/Hz)',
+      lf_hf_ratio:'LF/HF Ratio',
+      poincare_sd1:'Poincaré SD1 (ms)', poincare_sd2:'Poincaré SD2 (ms)',
+      sample_entropy:'Sample Entropy',  stress_index:'Stress Index',
+      hr_variability_std:'HR Var Std (BPM)',
+      // SpO2
+      spo2_mean:'SpO2 Mean (%)',       spo2_min:'SpO2 Min (%)',
+      spo2_desaturation_pct:'Desaturation (%)',
+    };
+
+    const SECTIONS = [
+      ['eda',  'EDA / GSR'],
+      ['hr',   'HR / HRV'],
+      ['spo2', 'SpO2'],
+    ];
+
+    // Two-column table layout
+    const COL1 = MAR, COL2 = MAR + 66, COL3 = PW/2 + 3, COL4 = PW/2 + 69;
+    const ROW_H = 6, SEC_H = 7;
+    const LINE_H = ROW_H;
+    let col = 0;  // 0 = left pair, 1 = right pair
+
+    function checkPage(){
+      if(cy > PH - 20){
+        pdf.addPage();
+        pageHeader('Feature Summary (continued)');
+        cy = 20; col = 0;
+      }
+    }
+
+    function drawSectionHeader(label){
+      if(col > 0){ col=0; cy += LINE_H; }
+      checkPage();
+      pdf.setFillColor(232,234,246);
+      pdf.rect(MAR, cy-4, PW-MAR*2, SEC_H, 'F');
+      pdf.setFontSize(9); pdf.setFont('helvetica','bold');
+      pdf.setTextColor(63,81,181);
+      pdf.text('▸ ' + label, MAR+2, cy+1);
+      pdf.setTextColor(0,0,0);
+      cy += SEC_H; col = 0;
+    }
+
+    function drawRow(label, value){
+      checkPage();
+      const x0 = col===0 ? COL1 : COL3;
+      const x1 = col===0 ? COL2 : COL4;
+      // Zebra background
+      if(col===0){
+        const fill = (Math.floor(cy/LINE_H)%2===0) ? [250,251,255] : [255,255,255];
+        pdf.setFillColor(...fill);
+        pdf.rect(MAR, cy-3.5, PW-MAR*2, LINE_H, 'F');
+      }
+      pdf.setFontSize(8); pdf.setFont('helvetica','normal');
+      pdf.setTextColor(84,110,122);
+      pdf.text(String(label).substring(0,30), x0+1, cy);
+      pdf.setFont('helvetica','bold');
+      pdf.setTextColor(26,35,126);
+      const vStr = (value==null ? 'N/A' : String(value)).substring(0,16);
+      pdf.text(vStr, x1, cy, {align:'right'});
+      pdf.setTextColor(0,0,0);
+      col++;
+      if(col >= 2){ col=0; cy += LINE_H; }
+    }
+
+    SECTIONS.forEach(([key, label])=>{
+      if(!m[key]) return;
+      drawSectionHeader(label);
+      for(const [k, lbl] of Object.entries(FEAT_LABELS)){
+        const v = m[key]?.[k];
+        if(v == null || typeof v === 'object') continue;
+        drawRow(lbl, typeof v==='number' ? v.toFixed(4) : v);
+      }
+      if(col>0){ col=0; cy+=LINE_H; }
+      cy += 2;
+    });
+
+    // Label classes
+    if(m.labels?.label_counts){
+      drawSectionHeader('Label Classes');
+      for(const [k,v] of Object.entries(m.labels.label_counts)){
+        drawRow(k, v);
+      }
+      if(col>0){ col=0; cy+=LINE_H; }
+    }
+
+    // Emotion
+    if(m.emotion){
+      drawSectionHeader('Emotion Estimate');
+      drawRow('State',        m.emotion.emotion_label);
+      drawRow('Arousal',      m.emotion.arousal?.toFixed(3));
+      drawRow('Valence',      m.emotion.valence?.toFixed(3));
+      drawRow('Stress Index', m.emotion.stress_index?.toFixed(3));
+      if(col>0){ col=0; cy+=LINE_H; }
+    }
+
+    // Windowed HRV summary table
+    const hw = RES.plots?.hr?.windowed;
+    if(hw){
+      const wKeys = ['sdnn','rmssd','nn50','pnn50'];
+      const avail = wKeys.filter(k=>hw[k]);
+      if(avail.length){
+        if(cy > PH - 60){ pdf.addPage(); pageHeader('Windowed HRV Table'); cy=20; }
+        else { cy += 6; }
+        pdf.setFontSize(11); pdf.setFont('helvetica','bold');
+        pdf.setTextColor(26,35,126);
+        pdf.text('Time-Windowed HRV (10 windows)', MAR, cy); cy+=6;
+
+        // Table header
+        const nW = hw[avail[0]].t.length;
+        const cellW = (PW - MAR*2) / (avail.length + 1);
+        pdf.setFillColor(63,81,181);
+        pdf.rect(MAR, cy-4, PW-MAR*2, 6, 'F');
+        pdf.setTextColor(255,255,255); pdf.setFontSize(7.5); pdf.setFont('helvetica','bold');
+        pdf.text('Window', MAR+2, cy);
+        avail.forEach((k,i)=>{ pdf.text(k.toUpperCase(), MAR+(i+1)*cellW+2, cy); });
+        cy+=6; pdf.setTextColor(0,0,0);
+
+        for(let wi=0; wi<nW; wi++){
+          checkPage();
+          const fill = wi%2===0 ? [250,251,255] : [255,255,255];
+          pdf.setFillColor(...fill);
+          pdf.rect(MAR, cy-3.5, PW-MAR*2, 5.5, 'F');
+          pdf.setFontSize(7.5); pdf.setFont('helvetica','normal');
+          pdf.setTextColor(84,110,122);
+          const t = hw[avail[0]].t[wi];
+          pdf.text(`W${wi+1} (${t!=null?Math.round(t)+'s':'—'})`, MAR+2, cy);
+          pdf.setFont('helvetica','bold'); pdf.setTextColor(26,35,126);
+          avail.forEach((k,i)=>{
+            const v = hw[k].y[wi];
+            pdf.text(v!=null?Number(v).toFixed(2):'—', MAR+(i+1)*cellW+2, cy);
+          });
+          cy+=5.5; pdf.setTextColor(0,0,0);
+        }
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // SUBSEQUENT PAGES — one chart per page (landscape A4)
+    // ─────────────────────────────────────────────────────────────────
+    for(let i=0; i<canvases.length; i++){
+      const {canvas, title} = canvases[i];
+      pdf.addPage([297, 210], 'landscape');   // landscape A4
+
+      const LPW = pdf.internal.pageSize.getWidth();   // 297
+      const LPH = pdf.internal.pageSize.getHeight();  // 210
+
+      // Header
+      pdf.setFillColor(26,35,126);
+      pdf.rect(0, 0, LPW, 14, 'F');
+      pdf.setTextColor(255,255,255);
+      pdf.setFontSize(9); pdf.setFont('helvetica','bold');
+      pdf.text('🧠 Affective Lab', MAR, 9.5);
+      pdf.setFont('helvetica','normal');
+      pdf.text(title.substring(0,80), LPW/2, 9.5, {align:'center'});
+      pdf.setFontSize(7.5);
+      pdf.text(`Plot ${i+1} / ${canvases.length}`, LPW-MAR, 9.5, {align:'right'});
+      pdf.setTextColor(0,0,0);
+
+      // Chart — full width, max height
+      const chartY = 17;
+      const chartH = LPH - chartY - MAR;
+      const chartW = LPW - MAR*2;
+
+      try {
+        const imgData = canvas.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', MAR, chartY, chartW, chartH, undefined, 'FAST');
+      } catch(e){
+        pdf.setFontSize(10); pdf.setTextColor(200,50,50);
+        pdf.text('Chart could not be rendered: ' + e.message, MAR, chartY+20);
+        pdf.setTextColor(0,0,0);
+      }
+
+      // Section label bottom-right
+      pdf.setFontSize(7); pdf.setTextColor(180,180,180);
+      pdf.text('Generated by Affective Lab • affective computing platform', LPW/2, LPH-3, {align:'center'});
+      pdf.setTextColor(0,0,0);
+    }
+
+    // ── Save ─────────────────────────────────────────────────────────
+    pdf.save(`affective-lab-report-${Date.now()}.pdf`);
+
+  } catch(err){
+    alert('PDF generation failed: ' + err.message);
+    console.error(err);
+  } finally {
+    btn.textContent = '📄 Save Report (PDF)';
+    btn.disabled    = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// EXPORT — CSV (all feature values)
+// ══════════════════════════════════════════════════════════════════
+document.getElementById('saveCsvBtn').addEventListener('click', exportCsv);
+
+function exportCsv(){
+  if(!RES){ alert('Run an analysis first.'); return; }
+
+  const m = RES.metrics || {};
+  const lines = ['Section,Feature,Value'];
+
+  function addSection(secKey, secLabel){
+    const vals = m[secKey];
+    if(!vals) return;
+    for(const [k,v] of Object.entries(vals)){
+      if(v != null && typeof v !== 'object' && typeof v !== 'function'){
+        const vStr = typeof v === 'number' ? v.toFixed(6) : String(v).replace(/,/g,' ');
+        lines.push(`${secLabel},"${k}","${vStr}"`);
+      }
+    }
+  }
+
+  addSection('eda',  'EDA / GSR');
+  addSection('hr',   'HR / HRV');
+  addSection('spo2', 'SpO2');
+  addSection('emg',  'EMG');
+  addSection('eeg',  'EEG');
+  addSection('temp', 'Temperature');
+  addSection('resp', 'Respiration');
+  addSection('accel','Accelerometer');
+
+  if(m.labels?.label_counts){
+    for(const [k,v] of Object.entries(m.labels.label_counts)){
+      lines.push(`Labels,"${k}","${v}"`);
+    }
+  }
+
+  if(m.emotion){
+    for(const [k,v] of Object.entries(m.emotion)){
+      if(typeof v !== 'object')
+        lines.push(`Emotion,"${k}","${v}"`);
+    }
+  }
+
+  // Windowed HRV — also export as separate rows
+  const hw = RES.plots?.hr?.windowed;
+  if(hw){
+    const keys = Object.keys(hw);
+    for(const k of keys){
+      const w = hw[k];
+      if(w?.t && w?.y){
+        w.t.forEach((t,i)=>{
+          lines.push(`HR_Windowed,"${k}_window${i+1}_t${t.toFixed(0)}s","${w.y[i]??''}"`);
+        });
+      }
+    }
+  }
+
+  // EDA windowed
+  const ew = RES.plots?.eda?.windowed;
+  if(ew){
+    for(const [k,w] of Object.entries(ew)){
+      if(w?.t && w?.y){
+        w.t.forEach((t,i)=>{
+          lines.push(`EDA_Windowed,"${k}_window${i+1}_t${t.toFixed(0)}s","${w.y[i]??''}"`);
+        });
+      }
+    }
+  }
+
+  const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+  const link = document.createElement('a');
+  link.download = `affective-lab-features-${Date.now()}.csv`;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function ensurePlotCard(pid){
+  const main=document.getElementById('main');
+  if(document.getElementById('pc-'+pid))return;
+  const def=PLOT_MAP[pid];
+  const card=document.createElement('div');
+  card.className='pcard';card.id='pc-'+pid;card.style.display='none';
+  const leg=(def?.legend||[]).map(([c,l])=>`<div class="li"><div class="ld" style="background:${c}"></div>${esc(l)}</div>`).join('');
+  card.innerHTML=`
+    <div class="pcard-hd">
+      <span>${esc(def?.title||pid)}</span>
+      <span class="pcard-hint">scroll=zoom · drag=pan · dblclick=reset</span>
+    </div>
+    <div id="pc-canvas-${pid}" style="height:${def?.height||300}px;min-height:${def?.height||300}px;background:#fff;"></div>
+    ${leg?`<div class="legend">${leg}</div>`:''}`;
+  main.appendChild(card);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CHART BUILDER — maps plot id → Chart config
+// ══════════════════════════════════════════════════════════════════
+function buildChart(pid, res){
+  const plots  = res.plots        || {};
+  const cross  = res.cross_plots  || {};
+  const m      = res.metrics      || {};
+  const el     = document.getElementById('pc-canvas-'+pid);
+  if(!el)return;
+
+  let cfg=null;
+
+  // ── EDA individual plots ──────────────────────────────────────
+  if(pid==='eda_raw' && plots.eda?.raw){
+    const p=plots.eda.raw;
+    cfg={type:'line',traces:[{x:p.t,y:p.y,color:'#3F51B5'}],yLabel:'µS',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_cleaned' && plots.eda?.cleaned){
+    const p=plots.eda.cleaned;
+    cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#43a047'}],yLabel:'µS',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_scl' && plots.eda?.scl){
+    const p=plots.eda.scl;
+    const mn=m.eda?.scl_mean;
+    cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#fb8c00'}],
+      hlines:mn!=null?[{y:mn,color:'#3F51B5',label:`Mean ${mn.toFixed(3)} µS`}]:[],
+      yLabel:'µS',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_scr' && plots.eda?.scr){
+    const p=plots.eda.scr;
+    cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#e53935'}],
+      hlines:[{y:0,color:'#ccc',label:'baseline'}],
+      yLabel:'µS',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_scr_peaks' && plots.eda?.scr_peaks){
+    const p=plots.eda.scr_peaks;
+    cfg={type:'scatter',
+      traces:[{x:p.t,y:p.amp,color:'#c62828'}],
+      yLabel:'Amplitude (µS)',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_decomp' && plots.eda?.decomposition){
+    const d=plots.eda.decomposition;
+    cfg={type:'line',
+      traces:[
+        {x:d.t,y:d.cleaned,color:'#43a047',width:1.2},
+        {x:d.t,y:d.scl,    color:'#fb8c00',width:2},
+        {x:d.t,y:d.scr,    color:'#e53935',width:1.4},
+      ],
+      markers:(d.peaks_t||[]).map((t,i)=>({x:t,y:d.peaks_y?.[i]??0})),
+      yLabel:'µS',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_scl_hist' && plots.eda?.scl_hist){
+    const h=plots.eda.scl_hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#fb8c00'}],yLabel:'Count',xLabel:'SCL (µS)'};
+  }
+  else if(pid==='eda_scr_amp_hist' && plots.eda?.scr_amp_hist){
+    const h=plots.eda.scr_amp_hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#e53935'}],yLabel:'Count',xLabel:'SCR Amplitude (µS)'};
+  }
+  else if(pid==='eda_ipi_hist' && plots.eda?.ipi_hist){
+    const h=plots.eda.ipi_hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#8e24aa'}],yLabel:'Count',xLabel:'IPI (s)'};
+  }
+  else if(pid==='eda_scl_vs_scr' && plots.eda?.scl_vs_scr){
+    const s=plots.eda.scl_vs_scr;
+    cfg={type:'scatter',traces:[{x:s.scl,y:s.scr,color:'#3F51B5'}],yLabel:'SCR (µS)',xLabel:'SCL (µS)'};
+  }
+  // AUC cumulative
+  else if(pid==='eda_auc' && plots.eda?.auc_timeline){
+    const p=plots.eda.auc_timeline;
+    cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#3F51B5'}],yLabel:'Cumul. AUC (µS·s)',xLabel:'Time (s)'};
+  }
+  // Latency histogram
+  else if(pid==='eda_latency_hist' && plots.eda?.latency_hist){
+    const h=plots.eda.latency_hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#00acc1'}],yLabel:'Count',xLabel:'Latency (s)'};
+  }
+  // ── EDA windowed ──────────────────────────────────────────────
+  else if(pid==='eda_windowed_scl' && plots.eda?.windowed?.scl){
+    const w=plots.eda.windowed.scl;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#fb8c00'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),
+      yLabel:'SCL (µS)',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_windowed_scr' && plots.eda?.windowed?.scr){
+    const w=plots.eda.windowed.scr;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#e53935'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),
+      yLabel:'|SCR| (µS)',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_windowed_rate' && plots.eda?.windowed?.rate){
+    const w=plots.eda.windowed.rate;
+    cfg={type:'bar',traces:[{edges:w.t,counts:w.y,color:'#8e24aa'}],yLabel:'SCR rate (/min)',xLabel:'Time (s)'};
+  }
+  else if(pid==='eda_windowed_eda' && plots.eda?.windowed?.eda){
+    const w=plots.eda.windowed.eda;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#3F51B5'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),
+      yLabel:'EDA (µS)',xLabel:'Time (s)'};
+  }
+
+  // ── HR ────────────────────────────────────────────────────────
+  else if(pid==='hr_raw' && plots.hr?.raw){
+    const p=plots.hr.raw;
+    cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#ffcdd2'}],yLabel:'BPM',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_smoothed' && plots.hr?.smoothed){
+    const p=plots.hr.smoothed;
+    const mn=m.hr?.mean_hr;
+    cfg={type:'line',traces:[{x:p.t,y:p.y,color:'#e53935'}],
+      hlines:mn!=null?[{y:mn,color:'#3F51B5',label:`Mean ${mn.toFixed(1)} BPM`}]:[],
+      yLabel:'BPM',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_hist' && plots.hr?.hr_hist){
+    const h=plots.hr.hr_hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#e53935'}],yLabel:'Count',xLabel:'BPM'};
+  }
+  else if(pid==='hr_poincare' && plots.hr?.poincare){
+    const p=plots.hr.poincare;
+    const sd1=m.hr?.poincare_sd1,sd2=m.hr?.poincare_sd2;
+    const hl=[];
+    if(sd1!=null) hl.push({y:0,color:'transparent',label:`SD1=${sd1.toFixed(2)} SD2=${(sd2||0).toFixed(2)}`});
+    cfg={type:'scatter',traces:[{x:p.rr_n,y:p.rr_n1,color:'#673ab7'}],
+      hlines:hl,yLabel:'RR(n+1) ms',xLabel:'RR(n) ms'};
+  }
+  // PSD — frequency domain HRV
+  else if(pid==='hr_psd' && plots.hr?.psd){
+    const p=plots.hr.psd;
+    const lf=m.hr?.lf_power,hf=m.hr?.hf_power,ratio=m.hr?.lf_hf_ratio;
+    const lbls=[];
+    if(lf!=null) lbls.push({y:0,color:'transparent',label:`LF=${lf.toExponential(2)}  HF=${(hf||0).toExponential(2)}  LF/HF=${(ratio||0).toFixed(2)}`});
+    cfg={type:'area',traces:[{x:p.freqs,y:p.psd,color:'#3F51B5'}],
+      hlines:lbls,
+      vbands:[{x0:p.lf_band[0],x1:p.lf_band[1],color:'#fb8c0022',label:'LF'},
+              {x0:p.hf_band[0],x1:p.hf_band[1],color:'#e5393522',label:'HF'}],
+      yLabel:'PSD (ms²/Hz)',xLabel:'Frequency (Hz)'};
+  }
+  // HR windowed — all 6 time-domain HRV metrics
+  else if(pid==='hr_windowed_hr' && plots.hr?.windowed?.hr){
+    const w=plots.hr.windowed.hr;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#e53935'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),yLabel:'HR (BPM)',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_windowed_rr' && plots.hr?.windowed?.rr){
+    const w=plots.hr.windowed.rr;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#673ab7'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),yLabel:'RR (ms)',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_windowed_sdnn' && plots.hr?.windowed?.sdnn){
+    const w=plots.hr.windowed.sdnn;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#3F51B5'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),yLabel:'SDNN (ms)',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_windowed_rmssd' && plots.hr?.windowed?.rmssd){
+    const w=plots.hr.windowed.rmssd;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#43a047'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),yLabel:'RMSSD (ms)',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_windowed_nn50' && plots.hr?.windowed?.nn50){
+    const w=plots.hr.windowed.nn50;
+    cfg={type:'bar',traces:[{edges:w.t,counts:w.y,color:'#fb8c00'}],yLabel:'NN50 (beats)',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_windowed_pnn50' && plots.hr?.windowed?.pnn50){
+    const w=plots.hr.windowed.pnn50;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#8e24aa'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),yLabel:'pNN50 (%)',xLabel:'Time (s)'};
+  }
+
+  // ── SpO2 ──────────────────────────────────────────────────────
+  else if(pid==='spo2_raw' && plots.spo2?.raw){
+    const p=plots.spo2.raw;
+    cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#43a047'}],
+      hlines:[{y:95,color:'#fb8c00',label:'95%'},{y:90,color:'#e53935',label:'90%'}],
+      yLabel:'SpO2 %',xLabel:'Time (s)'};
+  }
+  else if(pid==='spo2_hist' && plots.spo2?.hist){
+    const h=plots.spo2.hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#43a047'}],yLabel:'Count',xLabel:'SpO2 %'};
+  }
+  else if(pid==='spo2_windowed' && plots.spo2?.windowed?.spo2){
+    const w=plots.spo2.windowed.spo2;
+    cfg={type:'line',traces:[{x:w.t,y:w.y,color:'#43a047'}],markers:w.t.map((x,i)=>({x,y:w.y[i]})),
+      hlines:[{y:95,color:'#fb8c00',label:'95%'}],yLabel:'SpO2 %',xLabel:'Time (s)'};
+  }
+
+  // ── Generic raw + hist + windowed ──────────────────────────────
+  else{
+    const GENERIC_COLS={emg:'#fb8c00',eeg:'#8e24aa',temp:'#00acc1',resp:'#43a047',accel:'#e53935'};
+    const GENERIC_YLBL={emg:'mV',eeg:'µV',temp:'°C',resp:'',accel:'m/s²'};
+    for(const sig of ['emg','eeg','temp','resp','accel']){
+      if(pid===`${sig}_raw` && plots[sig]?.raw){
+        const p=plots[sig].raw,mn=m[sig]?.mean;
+        cfg={type:'area',traces:[{x:p.t,y:p.y,color:GENERIC_COLS[sig]}],
+          hlines:mn!=null?[{y:mn,color:'#3F51B5',label:`Mean ${mn.toFixed(3)}`}]:[],
+          yLabel:GENERIC_YLBL[sig]||sig,xLabel:'Time (s)'};break;
+      }
+      if(pid===`${sig}_hist` && plots[sig]?.hist){
+        const h=plots[sig].hist;
+        cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:GENERIC_COLS[sig]}],
+          yLabel:'Count',xLabel:GENERIC_YLBL[sig]||sig};break;
+      }
+      if(pid===`${sig}_windowed` && plots[sig]?.windowed?.[sig]){
+        const w=plots[sig].windowed[sig];
+        cfg={type:'line',traces:[{x:w.t,y:w.y,color:GENERIC_COLS[sig]}],
+          markers:w.t.map((x,i)=>({x,y:w.y[i]})),
+          yLabel:GENERIC_YLBL[sig]||sig,xLabel:'Time (s)'};break;
+      }
+    }
+  }
+
+  // ── Cross-signal ───────────────────────────────────────────────
+  if(!cfg && pid.startsWith('cross_')){
+    const key=pid.slice(6);
+    const d=cross[key];
+    if(d){
+      if(key==='arousal_timeline'){
+        cfg={type:'line',
+          traces:[{x:d.t,y:d.eda,color:'#3F51B5',label:'EDA (µS)'},
+                  {x:d.t,y:d.hr, color:'#e53935',label:'HR (BPM)'}],
+          yLabel:'Amplitude',xLabel:'Time (s)'};
+      } else if(key==='stress_heatmap'){
+        cfg={type:'heatmap',matrix:d.matrix,labels:d.sig_labels};
+      } else {
+        const r=d.pearson_r!=null?` r=${d.pearson_r.toFixed(3)}`:'';
+        cfg={type:'scatter',
+          traces:[{x:d.x,y:d.y,color:'#3F51B5'}],
+          yLabel:(d.ylabel||'Y')+r,xLabel:d.xlabel||'X'};
+      }
+    }
+  }
+
+  // ── Correlation matrix ─────────────────────────────────────────
+  if(!cfg && pid==='correlation' && cross.correlation){
+    const c=cross.correlation;
+    cfg={type:'heatmap',matrix:c.matrix,labels:c.labels};
+  }
+
+  // ── Emotion circumplex ─────────────────────────────────────────
+  if(!cfg && pid==='emotion_circumplex' && m.emotion){
+    const em=m.emotion;
+    cfg={type:'circumplex',traces:[],
+      point:{x:em.valence,y:em.arousal,label:em.emotion_label},
+      yLabel:'Arousal',xLabel:'Valence'};
+  }
+
+  // ── PCA ────────────────────────────────────────────────────────
+  if(!cfg && pid==='pca_biplot' && plots.pca && !plots.pca.pca_error){
+    const pca=plots.pca;
+    cfg={type:'scatter',
+      traces:[{x:pca.pc1||[],y:pca.pc2||[],color:'#3F51B5'}],
+      arrows:(pca.labels||[]).map((lbl,i)=>({
+        x:(pca.loadings?.[i]?.[0]||0)*3,
+        y:(pca.loadings?.[i]?.[1]||0)*3,
+        label:lbl.toUpperCase(),color:'#e53935'
+      })),
+      xLabel:`PC1 (${pca.pca_explained_variance?.[0]}%)`,
+      yLabel:`PC2 (${pca.pca_explained_variance?.[1]}%)`};
+  }
+  if(!cfg && pid==='pca_scree' && plots.pca && !plots.pca.pca_error){
+    const pca=plots.pca;
+    const exp=pca.pca_explained_variance||[];
+    cfg={type:'bar',traces:[{edges:exp.map((_,i)=>i),counts:exp,color:'#3F51B5'}],
+      yLabel:'Variance %',xLabel:'PC'};
+  }
+
+  // ── Raw overview ───────────────────────────────────────────────
+  if(!cfg && pid==='raw_overview'){
+    const ov=plots.overview_traces||{};
+    const COLS=['#3F51B5','#e53935','#43a047','#fb8c00','#8e24aa','#00acc1'];
+    const t=plots.time||[];
+    const traces=Object.entries(ov).map(([sig,y],i)=>({x:t,y,color:COLS[i%COLS.length],label:sig}));
+    if(traces.length) cfg={type:'line',traces,yLabel:'Amplitude',xLabel:'Sample'};
+  }
+
+  if(cfg){
+    if(CHARTS[pid])CHARTS[pid].destroy();
+    CHARTS[pid]=new Chart('pc-canvas-'+pid,cfg);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════════════════════════════
+function openChat(){
+  document.getElementById('chatPanel').classList.remove('hidden');
+  document.getElementById('cdot').classList.add('on');
+  document.getElementById('cinput').disabled=false;
+  document.getElementById('csend').disabled=false;
+  document.getElementById('cmsgs').innerHTML='';
+  addMsg('s','Analysis ready — ask anything!');
+  addMsg('a','Ready! Try:\n• "What do the SCL and SCR tell us?"\n• "Is the HRV significant?"\n• "Summarise the key findings."');
+  document.getElementById('cinput').focus();
+}
+
+async function sendChat(){
+  const inp=document.getElementById('cinput');
+  const msg=inp.value.trim();if(!msg||!SID)return;
+  inp.value='';inp.style.height='36px';
+  addMsg('u',msg);
+  document.getElementById('csend').disabled=true;inp.disabled=true;
+  const t=addMsg('a','…');
+  try{
+    const resp=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:SID,message:msg})});
+    const data=await resp.json();t.remove();
+    addMsg('a',data.error?'⚠️ '+data.error:data.reply);
+  }catch(e){t.remove();addMsg('a','⚠️ '+e.message);}
+  document.getElementById('csend').disabled=false;inp.disabled=false;inp.focus();
+}
+
+function mdToHtml(text){
+  // Escape HTML first
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  // Process line by line for blocks, then inline
+  const lines=text.split('\n');
+  let html='',inUl=false,inOl=false;
+  const closeList=()=>{
+    if(inUl){html+='</ul>';inUl=false;}
+    if(inOl){html+='</ol>';inOl=false;}
+  };
+  const inline=s=>s
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/_(.+?)_/g,'<em>$1</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i];
+    const l=esc(raw);
+    // Heading
+    const hm=l.match(/^(#{1,4})\s+(.+)/);
+    if(hm){closeList();const n=hm[1].length;html+=`<h${n} style="margin:.4em 0 .2em;font-size:${1-.07*n}em">${inline(hm[2])}</h${n}>`;continue;}
+    // HR
+    if(/^---+$/.test(raw.trim())){closeList();html+='<hr style="border:none;border-top:1px solid #e0e4f0;margin:.5em 0">';continue;}
+    // Ordered list
+    const olm=l.match(/^\d+\.\s+(.*)/);
+    if(olm){if(!inOl){if(inUl){html+='</ul>';inUl=false;}html+='<ol style="margin:.2em 0 .2em 1.2em;padding:0">';inOl=true;}html+=`<li>${inline(olm[1])}</li>`;continue;}
+    // Unordered list
+    const ulm=l.match(/^[-*•]\s+(.*)/);
+    if(ulm){if(!inUl){if(inOl){html+='</ol>';inOl=false;}html+='<ul style="margin:.2em 0 .2em 1.2em;padding:0">';inUl=true;}html+=`<li>${inline(ulm[1])}</li>`;continue;}
+    closeList();
+    // Blank line → paragraph break
+    if(raw.trim()===''){html+='<br>';continue;}
+    html+=inline(l)+'<br>';
+  }
+  closeList();
+  // Wrap fenced code blocks
+  html=html.replace(/```[\w]*<br>([\s\S]*?)```<br>/g,(_,c)=>`<pre style="background:#f0f2f8;border-radius:5px;padding:6px 8px;overflow-x:auto;font-size:.72rem;margin:.3em 0"><code>${c}</code></pre>`);
+  return html;
+}
+
+function addMsg(role,text){
+  const el=document.createElement('div');el.className='cm '+role;
+  if(role==='a'){el.innerHTML=mdToHtml(text);}
+  else{el.textContent=text;}
+  const c=document.getElementById('cmsgs');c.appendChild(el);c.scrollTop=c.scrollHeight;return el;
+}
+document.getElementById('csend').addEventListener('click',sendChat);
+document.getElementById('cinput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}});
+document.getElementById('cinput').addEventListener('input',function(){this.style.height='36px';this.style.height=Math.min(this.scrollHeight,100)+'px';});
+
+// ── Chat expand/collapse button ───────────────────────────────────
+(function(){
+  const panel=document.getElementById('chatPanel');
+  const btn=document.getElementById('chatExpand');
+  const WIDE=520,DEFAULT=270;
+  btn.addEventListener('click',function(){
+    const isWide=panel.classList.toggle('wide');
+    panel.style.width=''; // let CSS class drive it
+    btn.title=isWide?'Collapse':'Expand';
+    btn.textContent=isWide?'⇤':'⇔';
+  });
+})();
+
+// ── Chat drag-to-resize ───────────────────────────────────────────
+(function(){
+  const handle=document.getElementById('chatResize');
+  const panel=document.getElementById('chatPanel');
+  let startX,startW;
+  handle.addEventListener('mousedown',function(e){
+    startX=e.clientX;
+    startW=panel.offsetWidth;
+    handle.classList.add('dragging');
+    document.addEventListener('mousemove',onMove);
+    document.addEventListener('mouseup',onUp);
+    e.preventDefault();
+  });
+  function onMove(e){
+    const dx=startX-e.clientX; // drag left = wider
+    const newW=Math.min(Math.max(startW+dx,220),window.innerWidth*0.6);
+    panel.style.width=newW+'px';
+    panel.classList.remove('wide'); // manual width overrides class
+  }
+  function onUp(){
+    handle.classList.remove('dragging');
+    document.removeEventListener('mousemove',onMove);
+    document.removeEventListener('mouseup',onUp);
+  }
+})();
+
+// ══════════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════════
+function setMain(html){const el=document.getElementById('main');if(el)el.innerHTML=html;}
+function showSpin(id){const el=document.getElementById(id);if(el)el.style.display='block';}
+function hideSpin(id){const el=document.getElementById(id);if(el)el.style.display='none';}
+function hideEl(id){const el=document.getElementById(id);if(el)el.style.display='none';}
+function showErr(id,msg,detail){const el=document.getElementById(id);if(!el)return;el.textContent='❌ '+(msg||'Error')+(detail?'\n'+detail:'');el.style.display='block';}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>

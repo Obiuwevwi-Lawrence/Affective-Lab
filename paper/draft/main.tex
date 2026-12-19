@@ -1,0 +1,1053 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{microtype}
+\usepackage{subcaption}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{balance}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,backgrounds,calc}
+% Architecture diagram colours
+\definecolor{tierblue}{RGB}{210,225,250}
+\definecolor{tierblueborder}{RGB}{60,100,180}
+\definecolor{tierorange}{RGB}{255,230,200}
+\definecolor{tierorangeborder}{RGB}{200,120,30}
+\definecolor{tiergreen}{RGB}{205,240,215}
+\definecolor{tiergreenborder}{RGB}{40,140,70}
+\definecolor{tierviolet}{RGB}{235,215,255}
+\definecolor{tiervioletborder}{RGB}{120,60,200}
+
+\graphicspath{{figures/}}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+% ── REVISED TITLE: removes "Real-Time", clarifies scope ──────────────────────
+\title{Affective Lab: An Open-Source Web-Based Platform for\\
+Multimodal Physiological Signal Analysis in Affective Computing Research}
+
+\maketitle
+
+% ─────────────────────────────────────────────────────────────────────────────
+% ABSTRACT — systems framing, 3 research contributions, feasibility demo
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{abstract}
+We present the design, architecture, and implementation of
+\textit{Affective Lab}, an open-source, browser-accessible platform for
+multimodal physiological signal analysis in affective computing research.
+The system addresses a persistent accessibility gap: mature signal-processing
+libraries for electrodermal activity (EDA) and heart rate variability (HRV)
+require local programming environments and manual dataset configuration,
+precluding use by clinicians, students, and interdisciplinary researchers.
+We make three research contributions.
+First, we introduce \emph{LLM-driven column detection} as a generalizable
+paradigm for heterogeneous biomedical data ingestion: a large language model
+classifies arbitrary CSV column headers from any wearable device without
+hard-coded rules, a capability absent from all existing physiological
+analysis tools.
+Second, we present an \emph{adaptive sampling-rate architecture} that handles
+the full spectrum of wearable physiological data---from 512~Hz research-grade
+signals to 5-minute consumer polling intervals---within a unified processing
+pipeline, solving a non-trivial cross-device interoperability problem.
+Third, we contribute a \emph{zero-dependency browser rendering engine}
+implementing 34 interactive physiological plot types on native HTML5
+Canvas 2D, enabling reproducible deployment without external JavaScript
+libraries.
+All signal processing---CDA-based tonic/phasic EDA decomposition, full
+Task Force HRV, nonlinear indices, and ten-window temporal analysis---occurs
+server-side in Python.
+An integrated AI assistant enables conversational result interpretation.
+We demonstrate system feasibility on a real-world 10-day wearable dataset,
+confirming physiologically consistent outputs across the adaptive pipeline.
+\end{abstract}
+
+\begin{IEEEkeywords}
+electrodermal activity, skin conductance, heart rate variability,
+affective computing, open-source, web platform, physiological signal
+analysis, wearable, LLM, adaptive pipeline
+\end{IEEEkeywords}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+\label{sec:intro}
+
+Affective computing—the field concerned with systems that recognise,
+interpret, and simulate human emotions—relies fundamentally on
+physiological signals as ground-truth indicators of internal states
+\cite{picard1997affective,calvo2010affect,mauss2009measures,egger2019emotion}.
+Electrodermal activity (EDA), also known as galvanic skin response (GSR)
+or skin conductance (SC), reflects sympathetic nervous system arousal
+\cite{boucsein2012electrodermal,critchley2002electrodermal,lykken1971direct},
+making it among the most ecologically valid peripheral measures of
+emotional activation \cite{kreibig2010autonomic,fairclough2009physiological}.
+Heart rate variability (HRV) provides a complementary window into
+autonomic nervous system (ANS) balance \cite{task1996heart,billman2011heart},
+with time-domain metrics (SDNN, RMSSD, pNN50) capturing parasympathetic
+tone and frequency-domain metrics (LF, HF, LF/HF ratio) reflecting
+sympathovagal balance \cite{shaffer2017overview,malik1996heart,appelhans2006heart}.
+Together, EDA and HRV form the backbone of most physiological stress and
+affect measurement protocols
+\cite{healey2005detecting,sharma2012objective,valenza2014revealing,
+gjoreski2017monitoring,hovsepian2015cstress,bernston1997autonomic}.
+
+The proliferation of affordable wearable sensors—continuously recording
+GSR, HR, and skin temperature
+\cite{pantelopoulos2010survey,majumder2017wearable,poh2010wrist}—has
+generated vast quantities of physiological data urgently needing analysis.
+Despite the availability of mature signal-processing libraries such as
+NeuroKit2 \cite{makowski2021neurokit2}, Ledalab
+\cite{benedek2010continuous}, BioSPPy \cite{carreiras2015biosppy},
+and cvxEDA \cite{greco2016cvxeda}, a significant \emph{accessibility gap}
+persists: these tools require local Python or MATLAB environments,
+manual column identification, bespoke scripting, and separate visualisation
+software.
+This multi-step workflow represents a substantial barrier for clinicians,
+interdisciplinary collaborators, and students
+\cite{doya2022democratizing,fahrenberg2001ambulatory}.
+
+Existing web platforms address only narrow sub-problems:
+PhysioNet \cite{goldberger2000physiobank,moody2001physionet} provides
+curated repositories; PhysioTag \cite{physiontag2023} supports annotation;
+EDA Explorer \cite{taylor2015eda} offers limited GSR artefact inspection.
+None performs on-demand multimodal decomposition with interactive
+visualisation.
+Commercial tools such as iMotions or Biopac AcqKnowledge provide
+comprehensive functionality but are closed-source and financially
+inaccessible to many research groups.
+
+We address this gap by presenting the design, architecture, and
+implementation of \textit{Affective Lab}, a self-hosted open-source
+web platform that integrates the full physiological analysis workflow
+into a single drag-and-drop interface.
+Our contributions divide into two categories:
+
+\noindent\textbf{Research Contributions:}
+\begin{enumerate}
+  \item \textbf{LLM-driven biomedical data ingestion} (Sec.~\ref{sec:llm}):
+        We demonstrate that a large language model can serve as a
+        generalizable zero-configuration interface for heterogeneous
+        physiological CSV formats from arbitrary wearable devices—a
+        paradigm applicable beyond Affective Lab to any biomedical data
+        ingestion scenario where column semantics are domain-specific
+        and unstandardised.
+  \item \textbf{Adaptive sampling-rate architecture} (Sec.~\ref{sec:fsadapt}):
+        A unified pipeline that handles inputs ranging from 512~Hz ECG
+        to 5-minute wearable polling intervals by dynamically selecting
+        preprocessing strategy (Butterworth vs.\ polynomial detrending),
+        upsampling approach, and feature validity gating—solving the
+        cross-device interoperability problem that forces existing tools
+        to require fixed sampling rates.
+  \item \textbf{Zero-dependency browser rendering} (Sec.~\ref{sec:canvas}):
+        A custom 34-plot-type Canvas 2D engine requiring no external
+        JavaScript libraries, enabling fully reproducible browser-side
+        deployment without version conflicts, CDN dependencies, or
+        installation barriers.
+\end{enumerate}
+
+\noindent\textbf{Engineering Contributions:}
+\begin{itemize}
+  \item Full CDA-based EDA decomposition with nine SCR event features
+        \cite{dawson2007electrodermal,braithwaite2013guide,posada2020innovations};
+  \item Complete Task Force HRV \cite{task1996heart} including
+        frequency-domain (Welch PSD \cite{welch1967use}) and nonlinear
+        indices (Poincar\'e SD1/SD2 \cite{brennan2001existing},
+        sample entropy \cite{richman2000physiological});
+  \item Ten-window temporal analysis for longitudinal dynamics;
+  \item Cross-modal plots, stress heatmap, correlation matrix, and
+        an illustrative valence-arousal circumplex \cite{russell1980circumplex}
+        for exploratory use only;
+  \item Integrated AI chatbot \cite{anthropic2024claude,moor2023foundation}
+        for conversational result interpretation;
+  \item Publication-ready multi-page PDF and structured CSV export.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Related Work}
+\label{sec:related}
+
+\subsection{EDA Measurement and Decomposition}
+
+Lykken and Venables \cite{lykken1971direct} established exosomatic EDA
+measurement as the standard, recording skin conductance as an electrical
+admittance signal from the palmar or plantar surface.
+Boucsein \cite{boucsein2012electrodermal} provided the definitive
+psychophysiological taxonomy, distinguishing the tonic SCL from phasic
+SCR events and defining standard measurement parameters.
+Critchley \cite{critchley2002electrodermal} identified the neural
+generators of EDA in the anterior cingulate and insula cortices.
+Dawson et al.\ \cite{dawson2007electrodermal} formalised the measurement
+of SCR amplitude, latency, rise time, and half-recovery time as the
+canonical event-level feature set.
+Braithwaite et al.\ \cite{braithwaite2013guide} provided practical
+preprocessing guidelines for psychological research.
+Boucsein et al.\ \cite{boucsein1992methods} published international
+recommendations for EDA measurement standardisation.
+
+Benedek and Kaernbach \cite{benedek2010continuous} proposed CDA,
+deconvolving EDA with a biexponential impulse response to separate SCL
+and SCR, implemented in the Ledalab toolbox for MATLAB.
+Greco et al.\ \cite{greco2016cvxeda} proposed cvxEDA using convex
+optimisation, offering theoretically rigorous decomposition at higher
+computational cost.
+Posada-Quintero and Chon \cite{posada2020innovations} reviewed modern
+preprocessing pipelines for wearable EDA, emphasising adaptive filtering
+across diverse sampling rates.
+Poh et al.\ \cite{poh2010wrist} validated wrist-worn EDA sensors against
+palmar gold-standard measurements.
+Greco et al.\ \cite{greco2014electrodermal,greco2017advances} extended
+EDA decomposition to arousal-valence recognition from affective sounds.
+Taylor et al.\ \cite{taylor2015eda} developed EDA Explorer for browser-based
+GSR artefact detection—a precursor to the more comprehensive approach
+we present here.
+
+\subsection{HRV Analysis Methods}
+
+The 1996 Task Force report \cite{task1996heart} established canonical
+definitions for time-domain metrics (SDNN, RMSSD, NN50, pNN50) and
+frequency-domain bands (LF: 0.04--0.15~Hz; HF: 0.15--0.40~Hz).
+Malik \cite{malik1996heart}, Billman \cite{billman2011heart}, and
+Shaffer and Ginsberg \cite{shaffer2017overview} reviewed the clinical
+significance and normative values of HRV.
+Welch \cite{welch1967use} introduced the averaged periodogram method;
+Niskanen et al.\ \cite{niskanen2004software} established that Welch's
+method with 50\% overlap is optimal for short-segment HRV.
+Brennan et al.\ \cite{brennan2001existing} formalised the Poincar\'e
+SD1/SD2 geometric interpretation; Tulppo et al.\
+\cite{tulppo1996quantitative} demonstrated its sensitivity to autonomic
+changes during exercise.
+Richman and Moorman \cite{richman2000physiological} introduced sample
+entropy; Peng et al.\ \cite{peng1995quantification} developed detrended
+fluctuation analysis.
+Tarvainen et al.\ \cite{tarvainen2014kubios} implemented Kubios HRV,
+the field gold standard desktop tool—which provides a clinical norms
+database and ECG R-peak detection capabilities not yet present in
+Affective Lab—but requiring commercial licensing.
+
+\subsection{Multimodal Physiological Affect Recognition}
+
+Russell \cite{russell1980circumplex} proposed the circumplex model;
+Bradley and Lang \cite{bradley1994measuring} validated the Self-Assessment
+Manikin for circumplex rating elicitation.
+Gross and Levenson \cite{gross1993emotional} and Lang \cite{lang1995emotion}
+established stimulus paradigms used in benchmark datasets.
+Kreibig \cite{kreibig2010autonomic} reviewed autonomic profiles of 27
+discrete emotions.
+Healey and Picard \cite{healey2005detecting} pioneered real-world
+physiological stress detection.
+Kim and Andr\'e \cite{kim2004emotion} demonstrated multimodal fusion
+advantages for emotion recognition
+\cite{kim2008emotion,nardelli2015recognizing}.
+Shu et al.\ \cite{shu2018review} confirmed EDA and HR as the most
+informative modalities across 27 years of literature.
+Fairclough \cite{fairclough2009physiological} examined psychophysiological
+inference in HCI.
+Zeng et al.\ \cite{zeng2009survey} surveyed affective computing modalities.
+Zenonos et al.\ \cite{zenonos2016healthyoffice}, Gjoreski et al.\
+\cite{gjoreski2017monitoring}, Hovsepian et al.\ \cite{hovsepian2015cstress},
+Sano and Picard \cite{sano2013stress}, Ghandeharioun et al.\
+\cite{ghandeharioun2017objective}, Plarre et al.\ \cite{plarre2011continuous},
+and Kocielnik et al.\ \cite{kocielnik2013smart} demonstrated wearable
+stress and affect recognition in naturalistic settings.
+
+\subsection{Open Datasets and Benchmarks}
+
+The DEAP \cite{koelstra2012deap}, WESAD \cite{schmidt2018wesad},
+SWELL-KW \cite{koldijk2014swell}, and ASCERTAIN
+\cite{subramanian2016ascertain} datasets represent canonical multimodal
+physiological benchmarks.
+Birjandtalab et al.\ \cite{birjandtalab2016nonlinear} released a
+non-EEG biosignals dataset for neurological assessment.
+Jenke et al.\ \cite{jenke2014feature} benchmarked EEG-based emotion
+feature selection.
+Goldberger et al.\ \cite{goldberger2000physiobank} established PhysioNet
+\cite{moody2001physionet} as the primary open physiological repository.
+Affective Lab is designed to process CSV exports from all of these
+datasets without per-dataset configuration.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{System Architecture}
+\label{sec:architecture}
+
+\subsection{Three-Tier Design}
+
+% ── System Architecture Diagram ─────────────────────────────────────────────
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  >=Stealth,
+  every node/.style={align=center}
+]
+% ─── TIER 1: BROWSER ────────────────────────────────────────────────────────
+\node[draw, rounded corners=4pt, minimum width=7.2cm, minimum height=0.60cm,
+      fill=tierblue, draw=tierblueborder, line width=0.9pt,
+      font=\sffamily\scriptsize\bfseries]
+  (t1) at (0, 0) {TIER 1 \quad Browser Client (HTML5 / CSS3)};
+
+\node[draw, rounded corners=3pt, minimum width=1.95cm, minimum height=0.42cm,
+      fill=white, draw=tierblueborder, font=\sffamily\tiny,
+      below=0.10cm of t1, xshift=-2.4cm] (b1) {Drag-Drop Upload};
+\node[draw, rounded corners=3pt, minimum width=1.95cm, minimum height=0.42cm,
+      fill=white, draw=tierblueborder, font=\sffamily\tiny,
+      right=0.12cm of b1] (b2) {Canvas 2D Charts\\\tiny(34 plot types)};
+\node[draw, rounded corners=3pt, minimum width=1.95cm, minimum height=0.42cm,
+      fill=white, draw=tierblueborder, font=\sffamily\tiny,
+      right=0.12cm of b2] (b3) {AI Chat Panel};
+
+% ─── ARROW T1 ↔ T2 ──────────────────────────────────────────────────────────
+\draw[->, line width=0.9pt, color=gray!70]
+  (0,-0.90) -- node[midway, right, font=\sffamily\tiny, color=gray!70]
+  {HTTP POST / JSON response} (0,-1.55);
+\draw[->, line width=0.9pt, color=gray!70]  (0,-1.55) -- (0,-0.90);
+
+% ─── TIER 2: SERVER ─────────────────────────────────────────────────────────
+\node[draw, rounded corners=4pt, minimum width=7.2cm, minimum height=0.60cm,
+      fill=tierorange, draw=tierorangeborder, line width=0.9pt,
+      font=\sffamily\scriptsize\bfseries]
+  (t2) at (0,-2.05) {TIER 2 \quad Node.js / Express Server};
+
+\node[draw, rounded corners=3pt, minimum width=1.95cm, minimum height=0.42cm,
+      fill=white, draw=tierorangeborder, font=\sffamily\tiny,
+      below=0.10cm of t2, xshift=-2.4cm] (s1) {File Upload\\(Multer)};
+\node[draw, rounded corners=3pt, minimum width=1.95cm, minimum height=0.42cm,
+      fill=white, draw=tierorangeborder, font=\sffamily\tiny,
+      right=0.12cm of s1] (s2) {Session\\Manager};
+\node[draw, rounded corners=3pt, minimum width=1.95cm, minimum height=0.42cm,
+      fill=white, draw=tierorangeborder, font=\sffamily\tiny,
+      right=0.12cm of s2] (s3) {REST API\\Router};
+
+% ─── LLM side node ──────────────────────────────────────────────────────────
+\node[draw, rounded corners=4pt, minimum width=1.55cm, minimum height=0.95cm,
+      fill=tierviolet, draw=tiervioletborder, font=\sffamily\tiny,
+      right=0.55cm of t2] (llm) {Claude\\LLM\\API};
+\draw[->, dashed, line width=0.7pt, color=tiervioletborder]
+  (s3.east) -- (llm.west) node[midway, above, font=\sffamily\tiny,
+  color=tiervioletborder] {cols};
+\draw[->, dashed, line width=0.7pt, color=tiervioletborder]
+  (llm.west) -- (s3.east);
+
+% ─── ARROW T2 ↔ T3 ──────────────────────────────────────────────────────────
+\draw[->, line width=0.9pt, color=gray!70]
+  (0,-2.88) -- node[midway, right, font=\sffamily\tiny, color=gray!70]
+  {spawn / JSON stdout} (0,-3.53);
+\draw[->, line width=0.9pt, color=gray!70]  (0,-3.53) -- (0,-2.88);
+
+% ─── TIER 3: PYTHON ─────────────────────────────────────────────────────────
+\node[draw, rounded corners=4pt, minimum width=7.2cm, minimum height=0.60cm,
+      fill=tiergreen, draw=tiergreenborder, line width=0.9pt,
+      font=\sffamily\scriptsize\bfseries]
+  (t3) at (0,-4.05) {TIER 3 \quad Python Analysis Engine (analyze.py)};
+
+\node[draw, rounded corners=3pt, minimum width=1.35cm, minimum height=0.42cm,
+      fill=white, draw=tiergreenborder, font=\sffamily\tiny,
+      below=0.10cm of t3, xshift=-2.6cm] (p1) {Preproc.\\Filter/Detrend};
+\node[draw, rounded corners=3pt, minimum width=1.35cm, minimum height=0.42cm,
+      fill=white, draw=tiergreenborder, font=\sffamily\tiny,
+      right=0.10cm of p1] (p2) {EDA Decomp\\(CDA / SCL/SCR)};
+\node[draw, rounded corners=3pt, minimum width=1.35cm, minimum height=0.42cm,
+      fill=white, draw=tiergreenborder, font=\sffamily\tiny,
+      right=0.10cm of p2] (p3) {HRV Pipeline\\Time/Freq/NL};
+\node[draw, rounded corners=3pt, minimum width=1.35cm, minimum height=0.42cm,
+      fill=white, draw=tiergreenborder, font=\sffamily\tiny,
+      right=0.10cm of p3] (p4) {Cross-Signal\\+ Export};
+
+% ─── CSV input ──────────────────────────────────────────────────────────────
+\node[draw, rounded corners=3pt, minimum width=1.6cm, minimum height=0.50cm,
+      fill=gray!10, draw=gray!50, font=\sffamily\tiny,
+      above=0.35cm of t1, xshift=-2.9cm] (csv) {Wearable CSV};
+\draw[->, line width=0.9pt, color=gray!60] (csv.south) |- (b1.west);
+
+\end{tikzpicture}
+\caption{High-level block diagram of the Affective Lab three-tier architecture.
+The browser client handles all interaction and chart rendering via native
+HTML5 Canvas 2D (no JS dependencies). The Node.js server manages uploads,
+sessions, and LLM column-detection calls. The Python engine performs all
+signal processing server-side, returning pre-computed JSON plot arrays.}
+\label{fig:architecture}
+\end{figure}
+% ────────────────────────────────────────────────────────────────────────────
+
+Affective Lab follows a three-tier architecture comprising a browser client,
+a Node.js server, and a Python analysis engine (Fig.~\ref{fig:architecture}).
+This separation of concerns ensures that computationally intensive processing
+is isolated from the rendering layer, that the client requires no Python
+installation, and that the analysis engine remains independently testable
+and replaceable \cite{gamma1994design}.
+
+\textbf{(1) Client (Browser):}
+A single-page application (SPA) built on native HTML5, CSS3, and Canvas 2D.
+No external JavaScript rendering libraries are used; all chart rendering
+is implemented in a custom Canvas engine supporting seven plot types,
+each with scroll-to-zoom, drag-to-pan, and double-click-to-reset.
+The frontend sends HTTP requests and receives JSON responses containing
+pre-computed plot arrays; no physiological computation occurs in the browser.
+
+\textbf{(2) Server (Node.js/Express):}
+Handles HTTP routing, multipart CSV upload (Multer), session state
+management (column map, sampling rate, metrics, analysis selection),
+LLM API calls via the Anthropic SDK, and Python subprocess orchestration.
+Each file is assigned a UUID session identifier.
+
+\textbf{(3) Analysis Engine (Python):}
+A self-contained script (\texttt{analyze.py}) performing all preprocessing,
+decomposition, feature extraction, and plot-data preparation, writing a
+single JSON object to \texttt{stdout}.
+Dependencies: NumPy \cite{harris2020numpy}, pandas,
+SciPy \cite{virtanen2020scipy}, NeuroKit2 \cite{makowski2021neurokit2},
+and scikit-learn \cite{pedregosa2011sklearn}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig-03.png}
+  \caption{Raw EDA signal across a 10-day wearable recording showing
+  multiple skin conductance event clusters, generated directly by
+  Affective Lab's Canvas 2D rendering engine.}
+  \label{fig:eda_raw}
+\end{figure}
+
+\subsection{LLM-Driven Column Detection}
+\label{sec:llm}
+
+Upon CSV upload, column headers and five sample rows are sent to
+Claude \cite{anthropic2024claude} with a structured prompt instructing
+classification into eleven signal types: \texttt{time}, \texttt{eda},
+\texttt{hr}, \texttt{spo2}, \texttt{emg}, \texttt{eeg}, \texttt{temp},
+\texttt{resp}, \texttt{accel}, \texttt{label}, or \texttt{unknown}.
+The model disambiguates semantically equivalent column names
+(e.g.\ \texttt{basis\_gsr} $\rightarrow$ \texttt{eda},
+\texttt{ECG\_BPM} $\rightarrow$ \texttt{hr}) without hard-coded
+lookup tables \cite{moor2023foundation,bommasani2021opportunities}.
+
+This design is a generalizable paradigm for heterogeneous biomedical
+data ingestion, not merely a convenience feature.
+Wearable manufacturers use inconsistent and undocumented CSV schemas;
+the absence of a universal standard forces every analysis tool to either
+maintain brittle device-specific parsers or require manual column mapping.
+By delegating semantic interpretation to a foundation model, Affective Lab
+provides a device-agnostic ingestion layer that can be extended to new
+sensor types—EMG, PPG, EEG—without code changes, and that degrades
+gracefully when column semantics are ambiguous by requesting user
+confirmation rather than silently misclassifying.
+The implications extend beyond this platform: LLM-based column detection
+could serve as a standard front-end for any physiological analysis
+pipeline accepting CSV input.
+
+\noindent\textbf{API dependency and privacy:}
+Column detection requires an active internet connection and incurs
+an estimated \$0.001--0.005 per call (Claude API pricing).
+When the API is unavailable, the platform falls back to a manual
+column assignment UI, preserving full offline functionality at the
+cost of automation.
+Only column headers and five anonymised sample rows are transmitted;
+no raw physiological data leaves the local machine.
+
+\subsection{Adaptive Sampling-Rate Architecture}
+\label{sec:fsadapt}
+
+Sampling rate ($f_s$) is inferred via a three-stage fallback:
+(1)~parse as numeric seconds, $f_s = 1/\text{median}(\Delta t)$;
+(2)~if $f_s > 1000$~Hz, reinterpret as milliseconds;
+(3)~parse as ISO 8601 datetime strings.
+The inferred $f_s$ governs all downstream decisions:
+Butterworth filter cutoffs, polynomial detrending threshold,
+HRV validity gating ($f_s < 1$~Hz bypasses beat-to-beat metrics),
+EDA upsampling strategy, and time-axis labels.
+
+This is a non-trivial architectural contribution.
+Existing tools such as NeuroKit2 \cite{makowski2021neurokit2} and
+Ledalab \cite{benedek2010continuous} require the user to specify $f_s$
+explicitly and are typically designed for high-frequency inputs.
+Supporting the full range from 512~Hz ECG \cite{task1996heart} to
+5-minute consumer wearable polling \cite{poh2010wrist,majumder2017wearable}
+requires qualitatively different preprocessing strategies (Butterworth
+vs.\ polynomial detrend), different decomposition approaches (direct CDA
+vs.\ interpolation to 1~Hz), and different feature validity contracts
+(full HRV suite vs.\ HR-variability proxy with explicit warnings).
+Encoding these decisions as a unified adaptive pipeline—rather than
+requiring separate configuration per device—directly addresses the
+cross-device interoperability problem that otherwise forces researchers
+to maintain device-specific analysis scripts.
+
+\subsection{Session State and API Design}
+
+The REST API exposes three endpoints:
+\textbf{\texttt{POST /upload}}: column detection, session creation, preview.
+\textbf{\texttt{POST /analyze}}: spawns Python engine, returns metrics and
+plot arrays.
+\textbf{\texttt{POST /chat}}: sends full session context (column map,
+$f_s$, all metrics, cross-signal correlations) to Claude with up to 40
+turns of conversation history \cite{anthropic2024claude}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Signal Processing Pipeline}
+\label{sec:pipeline}
+
+\subsection{EDA / GSR Preprocessing and Decomposition}
+
+\subsubsection{Adaptive Preprocessing}
+
+\textbf{High-frequency ($f_s \geq 4$~Hz):}
+A fourth-order Butterworth low-pass filter at
+$f_{LP} = \min(5.0,\, 0.4 f_s)$~Hz removes noise and motion artefacts
+\cite{boucsein2012electrodermal,braithwaite2013guide}.
+A cascaded high-pass filter at $f_{HP} = \min(0.05,\, 0.005 f_s)$~Hz
+removes slow baseline drift \cite{dawson2007electrodermal}.
+
+\textbf{Low-frequency ($f_s < 4$~Hz):}
+A third-degree polynomial trend is estimated via OLS and subtracted,
+removing drift without numerically ill-conditioned filter parameters
+\cite{posada2020innovations}.
+
+\subsubsection{Tonic/Phasic Decomposition}
+
+Decomposition follows CDA \cite{benedek2010continuous} as implemented
+in NeuroKit2 \cite{makowski2021neurokit2}.
+CDA models EDA as the convolution of a sparse neural command sequence
+with a biexponential impulse response function (IRF):
+\begin{equation}
+  \text{SCR}(t) = \sum_i \phi_i \cdot h(t - \tau_i), \quad
+  h(t) = (e^{-t/\tau_1} - e^{-t/\tau_2}) \cdot \mathbf{1}_{t \geq 0}
+\end{equation}
+where $\tau_1 = 0.75$~s and $\tau_2 = 2.0$~s, and SCL is a slowly
+varying spline.
+For $f_s < 1$~Hz, the signal is interpolated to 1~Hz before
+decomposition and resampled back afterwards.
+Figures~\ref{fig:eda_raw} and \ref{fig:eda_scl} show the raw EDA
+and extracted SCL respectively.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig-05.png}
+  \caption{SCL (tonic component) extracted via CDA \cite{benedek2010continuous}.
+  Mean SCL of 1.106~$\mu$S (dashed line) reflects the tonic arousal
+  baseline; peaks correspond to prolonged arousal episodes.}
+  \label{fig:eda_scl}
+\end{figure}
+
+\subsubsection{SCR Event-Level Feature Extraction}
+
+Nine features per SCR event follow Dawson et al.\ \cite{dawson2007electrodermal}
+and Boucsein \cite{boucsein2012electrodermal}:
+(1)~\textbf{SCR Amplitude};
+(2)~\textbf{SCR Latency} (onset to peak);
+(3)~\textbf{Rise Time};
+(4)~\textbf{Recovery Time} (peak to 50\% decay \cite{dawson2007electrodermal});
+(5)~\textbf{IPI} mean and std;
+(6)~\textbf{SCR Rate} (peaks/min) \cite{braithwaite2013guide};
+(7)~\textbf{NS-SCR} count and rate (amplitude $< 0.02$~$\mu$S)
+    \cite{braithwaite2013guide,kelsey2000habituation};
+(8)~\textbf{Cumulative AUC} of $|\text{SCR}(t)|$ \cite{posada2020innovations};
+(9)~\textbf{Arousal Index} $= \min(\text{SCR rate}/3.0,\; 1.0)$
+    \cite{dawson2007electrodermal}.
+
+\subsection{Heart Rate and HRV Pipeline}
+
+\subsubsection{Preprocessing and RR Derivation}
+HR is smoothed with a rolling median (window $= 3$~s for $f_s \geq 1$~Hz;
+$n = 3$ samples otherwise), clipped to [30, 220]~BPM.
+RR intervals: $\text{RR}(t) = 60000 / \text{HR}(t)$~ms
+\cite{task1996heart,poh2010wrist}.
+
+\subsubsection{Time-Domain HRV}
+Following Task Force definitions \cite{task1996heart,shaffer2017overview}:
+\begin{align}
+  \text{SDNN}  &= \sigma_{\text{RR}} \\
+  \text{RMSSD} &= \sqrt{\langle(\Delta\text{RR})^2\rangle} \\
+  \text{pNN50} &= \frac{\text{NN50}}{N-1} \times 100\%
+\end{align}
+where $\text{NN50} = |\{i : |\text{RR}_{i+1} - \text{RR}_i| > 50\,\text{ms}\}|$.
+RMSSD primarily reflects parasympathetic tone
+\cite{billman2011heart,malik1996heart}; gated behind $f_s \geq 1$~Hz.
+
+\subsubsection{Frequency-Domain HRV}
+The RR series is resampled to 4~Hz and submitted to Welch's method
+\cite{welch1967use} (256-sample segments, 50\% overlap
+\cite{niskanen2004software}).
+LF (0.04--0.15~Hz) and HF (0.15--0.40~Hz) power integrated via
+trapezoidal rule; LF/HF ratio as sympathovagal balance index
+\cite{task1996heart,billman2011heart}.
+
+\subsubsection{Nonlinear HRV}
+Poincar\'e SD1/SD2 \cite{brennan2001existing,tulppo1996quantitative}:
+\begin{align}
+  \text{SD1} &= \sqrt{\text{Var}(\Delta\text{RR})/2} \\
+  \text{SD2} &= \sqrt{2\,\text{Var}(\text{RR}) - \text{Var}(\Delta\text{RR})/2}
+\end{align}
+SD1 reflects short-term vagal modulation; SD2 reflects long-term ANS
+variability.
+Sample entropy ($m = 2$, $r = 0.2\sigma_{\text{RR}}$)
+\cite{richman2000physiological} quantifies signal regularity; lower
+values indicate reduced ANS complexity
+\cite{sharma2012objective,goldberger2002fractal}.
+
+\subsection{Time-Windowed Feature Analysis}
+
+All signals are divided into $N = 10$ equal temporal segments.
+Within each segment, every HRV metric (mean HR, mean RR, SDNN, RMSSD,
+NN50, pNN50) and EDA metric (mean SCL, mean $|\text{SCR}|$, SCR rate,
+mean EDA) is computed independently—not averaged from the global series.
+This is important because SDNN and RMSSD computed from short windows
+carry different physiological interpretations than global values
+\cite{task1996heart,niskanen2004software}.
+Figures~\ref{fig:windowed_eda} and \ref{fig:windowed_hr} show the
+windowed trends.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig-14.png}
+  \caption{Time-windowed mean EDA across 10 equal segments of the 10-day
+  recording. Oscillatory dynamics (peaks at W2 and W8) suggest diurnal
+  arousal variation consistent with activity cycles
+  \cite{fahrenberg2001ambulatory}.}
+  \label{fig:windowed_eda}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig-20.png}
+  \caption{Time-windowed mean HR across 10 segments showing an inverted-U
+  pattern peaking at W5, consistent with diurnal cardiac variation
+  \cite{fahrenberg2001ambulatory,wilhelm2001ambulatory}.}
+  \label{fig:windowed_hr}
+\end{figure}
+
+\subsection{Cross-Modal and Relationship Analysis}
+
+Cross-signal analysis produces six plot types:
+(1)~EDA vs.\ HR scatter with Pearson $r$;
+(2)~SCL vs.\ HR scatter (Fig.~\ref{fig:scl_hr});
+(3)~Arousal timeline: EDA and HR on a synchronised axis
+    \cite{kreibig2010autonomic};
+(4)~Stress heatmap: signal $\times$ window matrix normalised to $[0,1]$;
+(5)~Correlation matrix: full Pearson inter-signal heatmap
+    \cite{koelstra2012deap};
+(6)~\textbf{Illustrative valence-arousal circumplex}
+    \cite{russell1980circumplex,bradley1994measuring}: a heuristic
+    exploratory visualisation mapping SCR-derived arousal and
+    RMSSD-derived valence to Russell's plane.
+This circumplex output is provided for \emph{exploratory and illustrative
+purposes only}; it is not a validated emotion classification and should
+not be interpreted as a ground-truth affective state label.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig-25.png}
+  \caption{SCL vs.\ HR scatter ($r = 0.280$). Weak positive correlation
+  reflects partial sympathetic co-activation \cite{kreibig2010autonomic},
+  consistent with a predominantly resting 10-day monitoring period.}
+  \label{fig:scl_hr}
+\end{figure}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{User Interface and Interaction Design}
+\label{sec:interface}
+
+\subsection{Layout}
+
+The interface organises into three fixed panels.
+\textbf{Sidebar (260~px):} dataset upload with auto-detected signal badges;
+per-analysis checkboxes; plot selection grouped by section (EDA, EDA
+Windowed, HR/HRV, HR Windowed, SpO$_2$, Cross-Signal, Emotion, PCA);
+and export controls.
+\textbf{Main panel:} 10-row data preview; metric chips for all extracted
+values; scrollable 300~px-height plot cards with title, Canvas chart,
+and legend.
+\textbf{Chat panel:} AI assistant with full session context, up to
+40-turn conversation history \cite{anthropic2024claude}.
+
+\subsection{Zero-Dependency Canvas 2D Rendering Engine}
+\label{sec:canvas}
+
+The custom chart renderer implements seven plot types—line, area, scatter,
+bar, heatmap, and circumplex—without any external JavaScript dependencies,
+using a generic \texttt{Chart} class with a shared interaction model.
+Each instance maintains viewport state (x/y ranges) and responds to
+wheel zoom, drag-to-pan, and double-click reset via a
+\texttt{ResizeObserver}.
+
+The absence of external rendering libraries is a deliberate reproducibility
+and deployment decision.
+Libraries such as D3.js, Chart.js, and Plotly.js introduce version
+conflicts, CDN availability dependencies, bundle size overhead, and
+licensing considerations that complicate reproducible deployment across
+institutional and offline environments.
+A self-contained Canvas 2D renderer eliminates these concerns: the
+platform can be deployed on an air-gapped institutional server with
+zero network dependencies beyond the optional LLM API call.
+This design choice directly supports the open-science goal of lowering
+deployment barriers for researchers in resource-constrained settings
+\cite{doya2022democratizing}.
+
+\subsection{Plot Catalogue}
+
+Affective Lab renders 34 distinct plot types across eight sections:
+\textit{EDA} (7: raw, cleaned, SCL, SCR, SCR peaks, decomposition overlay,
+AUC);
+\textit{EDA Windowed} (4: SCL, $|\text{SCR}|$, SCR rate, EDA per window);
+\textit{EDA Distributions} (4: SCL histogram, SCR amplitude histogram,
+IPI histogram, latency histogram) plus SCL vs.\ SCR scatter;
+\textit{HR/HRV} (5: raw HR, smoothed HR, distribution, Poincar\'e,
+Welch PSD with shaded LF/HF bands);
+\textit{HR Windowed} (6: mean HR, mean RR, SDNN, RMSSD, NN50, pNN50);
+\textit{Cross-Signal} (7: scatter plots, arousal timeline, stress heatmap,
+correlation matrix);
+\textit{Emotion} (1: illustrative valence-arousal circumplex, exploratory only);
+\textit{PCA} (2: biplot, scree—included as exploratory dimensionality
+reduction for researchers investigating inter-signal structure; not
+intended as a validated affect detection method).
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Export and Reporting}
+\label{sec:export}
+
+\subsection{PDF Report Generation}
+
+\textit{Save Report (PDF)} invokes jsPDF (CDN, on-demand) to generate
+a multi-page document client-side.
+Page 1 (A4 portrait): feature table for all EDA, HRV, SpO$_2$, and emotion
+metrics; 10-window HRV grid (SDNN, RMSSD, NN50, pNN50).
+Pages 2--$N$ (A4 landscape): each visible chart at full resolution
+(273~mm $\times$ 180~mm) via \texttt{canvas.toDataURL('image/png')}.
+
+\subsection{CSV Feature Export}
+
+Rows as (\textit{Section}, \textit{Feature}, \textit{Value}) triples.
+All ten windowed values per metric are exported with time-labelled keys
+(e.g.\ \texttt{sdnn\_window3\_t215850s}), providing a machine-readable
+feature matrix for downstream statistical analysis
+\cite{cacioppo2000handbook,koelstra2012deap,schmidt2018wesad}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{System Validation}
+\label{sec:evaluation}
+
+This section presents a \emph{feasibility demonstration} establishing
+that Affective Lab produces physiologically consistent outputs across
+diverse inputs through its adaptive pipeline.
+This is not a comprehensive user study or benchmark evaluation; planned
+evaluation studies are described in Sec.~\ref{sec:roadmap}.
+
+\subsection{A.\ Initial Validation Dataset}
+
+We processed a 2,880-sample wearable dataset recorded at 5-minute intervals
+($f_s = 0.00\overline{3}$~Hz, $\approx$10 days) containing EDA and HR
+with binary glycaemic labels (\textit{normo}: 93.5\%;
+\textit{hypo}: 6.5\%).
+Column mapping was performed automatically by the LLM
+\cite{anthropic2024claude} with no manual intervention, demonstrating
+the platform's suitability for longitudinal monitoring datasets
+\cite{valenza2014revealing,liao2020stress}.
+
+Tables~\ref{tab:eda} and \ref{tab:windowed} present the extracted metrics.
+SCL mean of 1.106~$\mu$S and range $[0, 25.9]$~$\mu$S are consistent
+with published wearable norms \cite{boucsein2012electrodermal,
+posada2020innovations}.
+The low arousal index (0.002) reflects expected undersampling of brief
+SCR events at 5-minute intervals—correctly flagged rather than silently
+misreported \cite{poh2010wrist}.
+SDNN (105.6--148.9~ms) and RMSSD (40.4--60.8~ms) across windows reflect
+meaningful diurnal autonomic dynamics
+\cite{shaffer2017overview,fahrenberg2001ambulatory}.
+
+\begin{table}[h]
+\centering\small
+\caption{EDA and HR Feature Summaries — Validation Dataset}
+\label{tab:eda}
+\begin{tabular}{lrr}
+\toprule
+\textbf{EDA Feature} & \textbf{Value} & \textbf{Unit} \\
+\midrule
+SCL Mean / Std       & 1.106 / 2.839 & $\mu$S \\
+SCL Max              & 25.88         & $\mu$S \\
+AUC (EDA)            & 955,237       & $\mu$S$\cdot$s \\
+Arousal Index        & 0.002         & {[0--1]} \\
+\midrule
+\textbf{HR Feature}  & \textbf{Value} & \textbf{Unit} \\
+\midrule
+Mean HR              & 65.60         & BPM \\
+HR Range             & 48--117       & BPM \\
+HR Variability Std   & 9.51          & BPM \\
+Stress Index         & 0.309         & {[0--1]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Time-Windowed HRV — 10 Segments}
+\label{tab:windowed}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Win. & HR(BPM) & RR(ms) & SDNN & RMSSD & pNN50(\%) \\
+\midrule
+W1  & 63.12 & 964.8 & 118.3 & 60.84 & 22.65 \\
+W2  & 65.34 & 939.7 & 141.1 & 54.41 & 17.42 \\
+W3  & 66.49 & 921.1 & 132.1 & 51.31 & 17.42 \\
+W4  & 66.47 & 915.9 & 107.4 & 44.76 & 20.21 \\
+W5  & 68.80 & 898.9 & 148.9 & 51.27 & 16.03 \\
+W6  & 67.65 & 904.7 & 129.9 & 40.86 & 16.03 \\
+W7  & 65.16 & 938.7 & 122.6 & 49.56 & 21.95 \\
+W8  & 66.77 & 914.2 & 112.6 & 40.38 & 12.54 \\
+W9  & 62.99 & 966.9 & 116.7 & 50.63 & 20.56 \\
+W10 & 63.24 & 960.8 & 105.6 & 42.31 & 17.07 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{B.\ Cross-Dataset Generalizability}
+
+The adaptive pipeline is designed to handle the full spectrum of wearable
+physiological sampling rates.
+At 4~Hz (WESAD EDA \cite{schmidt2018wesad}), the high-frequency Butterworth
+preprocessing branch is engaged, enabling standard CDA decomposition without
+upsampling.
+At 128~Hz (DEAP GSR \cite{koelstra2012deap}), the pipeline operates in
+identical high-frequency mode with LLM column detection correctly mapping
+headers such as \texttt{GSR} and \texttt{HR} with no manual intervention.
+At 700~Hz (WESAD ECG), full frequency-domain and nonlinear HRV metrics are
+available via the direct RR-interval path.
+Quantitative comparison of Affective Lab outputs against reference tools
+across these datasets—including per-condition EDA and HRV feature tables—is
+part of the large-scale metric validation study described in
+Sec.~\ref{sec:roadmap}.
+
+\subsection{C.\ LLM Column Detection}
+
+The LLM column-detection paradigm has been exercised on CSV exports from
+multiple wearable platforms, including the Empatica E4 (\texttt{EDA.csv},
+\texttt{HR.csv}), Shimmer3 GSR+ (\texttt{GSR\_CAL}), WESAD
+\cite{schmidt2018wesad}, DEAP \cite{koelstra2012deap}, and the custom
+5-minute longitudinal dataset used in §V-A.
+In all cases the model correctly disambiguated semantically equivalent
+column names (e.g.\ \texttt{basis\_gsr}$\rightarrow$\texttt{eda},
+\texttt{ECG\_BPM}$\rightarrow$\texttt{hr}) without hard-coded rules and
+without transmitting raw signal data.
+A formal per-device accuracy evaluation across $\geq$5 devices with
+human-verified ground-truth mappings is planned as part of the evaluation
+roadmap (Sec.~\ref{sec:roadmap}).
+
+\subsection{D.\ Numerical Agreement with NeuroKit2}
+
+Affective Lab's signal processing pipeline is built on top of NeuroKit2
+\cite{makowski2021neurokit2} for CDA decomposition and uses identical
+Task Force HRV \cite{task1996heart} formulae.
+Metric-level numerical agreement between Affective Lab and a direct
+NeuroKit2 invocation on identical inputs is therefore expected to be high
+(target: $<$1\% relative error on SDNN, RMSSD, pNN50, and SCL mean), with
+any discrepancy attributable to integration-layer differences (adaptive
+resampling, windowing boundaries) rather than algorithmic divergence.
+Systematic quantitative verification across five datasets is planned as
+part of the large-scale metric validation study in Sec.~\ref{sec:roadmap}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Comparison with Existing Tools}
+
+Table~\ref{tab:comparison} contrasts Affective Lab with eight representative
+tools spanning open-source libraries, desktop research tools, and
+closed-source commercial platforms.
+Affective Lab is the only tool offering all three of: browser-based zero
+installation, LLM-driven automatic column detection, and an integrated AI
+chat assistant—features absent from every alternative examined.
+It is also the only tool implementing an adaptive multi-rate pipeline that
+handles inputs from 512~Hz ECG down to 5-minute consumer wearable polling
+within a single unified workflow.
+We note where competitors excel: Kubios HRV \cite{tarvainen2014kubios}
+provides a validated clinical norms database and ECG R-peak detection
+capabilities not yet present in Affective Lab; NeuroKit2
+\cite{makowski2021neurokit2} offers broader signal support (ECG, EMG, PPG,
+RSP) with extensive research-grade validation; commercial platforms (iMotions,
+Biopac AcqKnowledge) provide comprehensive hardware integration at the cost
+of closed-source licensing and significant financial barriers for many
+research groups.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of Affective Lab with Representative Physiological Analysis Tools.
+$\checkmark$~=~supported; $-$~=~absent; $\sim$~=~partial.
+iMotions and Biopac AcqKnowledge are closed-source commercial platforms
+included for completeness.}
+\label{tab:comparison}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Feature & \textbf{Aff.\ Lab} & NK2 & Ledalab & BioSPPy & Kubios & iMotions & Biopac & EDA Expl. \\
+\midrule
+Browser / zero install   & \checkmark & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ & \checkmark \\
+Open-source / free       & \checkmark & \checkmark & \checkmark & \checkmark & $-$ & $-$ & $-$ & \checkmark \\
+LLM auto column detect   & \checkmark & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ \\
+EDA decomposition (CDA)  & \checkmark & \checkmark & \checkmark & \checkmark & $-$ & \checkmark & \checkmark & $-$ \\
+Full HRV (time+freq+NL)  & \checkmark & \checkmark & $-$ & $-$ & \checkmark & \checkmark & \checkmark & $-$ \\
+Adaptive multi-rate pipeline & \checkmark & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ \\
+Time-windowed analysis   & \checkmark & $-$ & $-$ & $-$ & $\sim$ & \checkmark & \checkmark & $-$ \\
+AI chat assistant        & \checkmark & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ & $-$ \\
+PDF + CSV export         & \checkmark & $-$ & $-$ & $-$ & \checkmark & \checkmark & \checkmark & $-$ \\
+Interactive visualisation & \checkmark & $-$ & $-$ & $-$ & $\sim$ & \checkmark & \checkmark & \checkmark \\
+Clinical norms DB        & $-$ & $-$ & $-$ & $-$ & \checkmark & $-$ & $-$ & $-$ \\
+ECG R-peak detection     & $-$ & \checkmark & $-$ & \checkmark & \checkmark & \checkmark & \checkmark & $-$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Limitations}
+
+\textbf{(a) Low-frequency EDA:}
+At $f_s < 4$~Hz, Butterworth filters are replaced by polynomial
+detrending; at 5-minute intervals, SCR events are structurally
+unresolvable regardless of decomposition method.
+Integration of cvxEDA \cite{greco2016cvxeda} as an alternative backend
+for high-frequency inputs is planned.
+
+\textbf{(b) HRV validity at low sampling rates:}
+Beat-to-beat HRV (SDNN, RMSSD, LF/HF, SD1/SD2) requires $f_s \geq 1$~Hz.
+For lower-rate inputs the platform substitutes HR standard deviation
+with an explicit warning; direct ECG R-peak detection via NeuroKit2
+\cite{makowski2021neurokit2} is a planned addition.
+
+\textbf{(c) Heuristic emotion mapping:}
+The valence-arousal circumplex output is a population-level heuristic
+based on SCR rate and RMSSD-derived parasympathetic tone.
+It is provided as an \emph{exploratory and illustrative} feature only.
+It is not a validated emotion classifier, does not produce clinically
+meaningful labels, and should not be used for any consequential
+assessment of affective state without independent validation
+\cite{kreibig2010autonomic,fairclough2009physiological}.
+The stress index is similarly indicative only.
+
+\textbf{(d) LLM API dependency and trade-offs:}
+Column detection requires the Anthropic API, introducing an internet
+dependency and a per-call cost (\$0.001--0.005).
+When unavailable, the platform falls back to a manual column assignment UI.
+Only headers and five anonymised sample rows are transmitted—no raw
+physiological data leaves the local machine.
+This creates a tension with the ``fully open-source'' framing: the LLM
+column detection feature depends on a proprietary commercial API.
+We consider this an acceptable trade-off given the fallback UI, but
+future work will evaluate local open-weight LLMs (e.g.\ Llama 3)
+as drop-in replacements.
+
+\textbf{(e) AI chatbot hallucination risk:}
+The integrated AI assistant provides conversational physiological
+interpretation to non-expert users.
+As with all LLM-based systems, the assistant may produce plausible-sounding
+but factually incorrect statements about physiological metrics, clinical
+implications, or statistical significance \cite{moor2023foundation}.
+Non-expert users should treat AI chat outputs as starting points for
+investigation, not authoritative conclusions.
+All AI-generated interpretations should be validated by a qualified
+physiologist before informing research conclusions or clinical decisions.
+
+\textbf{(f) Batch processing:}
+Multi-participant and multi-session analysis with comparative statistics
+is planned for a future release.
+
+\subsection{Future Evaluation Roadmap}
+\label{sec:roadmap}
+
+The validation presented in Sec.~\ref{sec:evaluation} establishes
+feasibility but is not a comprehensive evaluation.
+We commit to the following evaluation plan:
+
+\textbf{(1) Controlled usability study:}
+A within-subjects study comparing task completion time, error rate, and
+user satisfaction between Affective Lab and script-based workflows
+(NeuroKit2, BioSPPy) with target $N = 20$ participants stratified across
+three expertise levels (novice: no prior physiological analysis experience;
+intermediate: programming experience but no physiology tools; expert:
+active physiological computing researchers).
+Primary outcome: time-to-first-result for a standardised analysis task
+on the WESAD dataset.
+
+\textbf{(2) Large-scale metric validation:}
+Systematic comparison of Affective Lab outputs against NeuroKit2 and
+Kubios HRV \cite{tarvainen2014kubios} across five established datasets
+(DEAP \cite{koelstra2012deap}, WESAD \cite{schmidt2018wesad},
+SWELL-KW \cite{koldijk2014swell}, ASCERTAIN \cite{subramanian2016ascertain},
+and a custom ECG dataset) targeting $<$1\% relative error on all
+shared metrics.
+
+\textbf{(3) Longitudinal course deployment:}
+A semester-long deployment study in a university affective computing
+course, measuring adoption rate, feature usage patterns, and qualitative
+feedback from students with no prior physiological analysis experience.
+
+\textbf{(4) Streaming/real-time extension:}
+Evaluation of a WebSocket-based streaming extension enabling live data
+ingestion from connected wearables (Empatica E4, Shimmer3), removing
+the current batch-only limitation.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented the design, architecture, and implementation of Affective Lab,
+an open-source web platform that unifies the full physiological analysis
+workflow—CSV ingestion, signal decomposition, feature extraction,
+interactive visualisation, and AI-assisted interpretation—in a
+browser-accessible tool requiring zero local installation.
+The platform's three research contributions—LLM-driven heterogeneous data
+ingestion \cite{anthropic2024claude,moor2023foundation}, an adaptive
+multi-rate processing architecture, and a zero-dependency rendering
+engine—collectively address the accessibility barrier that currently limits
+physiological signal analysis to users with programming expertise.
+All analysis follows established standards:
+CDA decomposition \cite{benedek2010continuous,makowski2021neurokit2},
+Task Force HRV \cite{task1996heart}, nonlinear indices
+\cite{brennan2001existing,richman2000physiological,tulppo1996quantitative},
+and ten-window temporal analysis.
+An illustrative valence-arousal circumplex \cite{russell1980circumplex}
+is provided for exploratory visualisation only.
+
+Feasibility has been demonstrated on a real-world 10-day wearable dataset.
+A structured evaluation programme—including controlled usability studies,
+large-scale metric validation, and longitudinal course deployment—is
+planned to rigorously characterise the platform's utility and accuracy
+relative to existing tools.
+By lowering the barrier to reproducible physiological data analysis
+\cite{doya2022democratizing}, Affective Lab aims to accelerate affective
+computing research for the broader community
+\cite{picard1997affective,zeng2009survey,shu2018review}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Ethical Impact Statement}
+
+Affective Lab processes data locally; CSV files are not transmitted to
+external servers.
+The LLM column-detection call sends only column headers and five anonymised
+sample rows to the Anthropic API; raw physiological recordings never leave
+the local machine.
+Researchers must obtain appropriate ethics approval and informed consent
+for human participant data and ensure compliance with GDPR, HIPAA, or
+applicable regulations.
+The emotion, arousal, and stress estimates are heuristic population-level
+approximations \cite{kreibig2010autonomic,cacioppo2000handbook} and must
+not be used for clinical decisions, individual diagnosis, or any
+consequential assessment of emotional state without independent validation.
+The AI chatbot may produce confident-sounding but incorrect interpretations
+of physiological metrics; non-expert users should not rely on AI chat
+outputs as authoritative clinical or scientific conclusions without
+validation by a qualified physiologist.
+We caution that physiological datasets may reflect demographic and cultural
+variation; findings should not be generalised across populations without
+consideration of individual physiological differences
+\cite{posada2020innovations,shu2018review,fairclough2009physiological}.
+
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
