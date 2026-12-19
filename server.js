@@ -10,7 +10,13 @@ const Anthropic= require('@anthropic-ai/sdk');
 
 const app    = express();
 const PORT   = process.env.PORT || 3000;
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+// The LLM is optional. Set LLM_DISABLED=1 (or leave out the API key) to keep
+// all data on this server: column mapping then uses name rules and chat is off.
+const LLM_ENABLED = !!process.env.ANTHROPIC_API_KEY && process.env.LLM_DISABLED !== '1';
+const client = LLM_ENABLED ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) : null;
+
+const SIGNAL_TYPES = new Set(['time', 'eda', 'hr', 'ibi', 'spo2', 'emg', 'eeg',
+                              'temp', 'resp', 'accel', 'label', 'unknown']);
 
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -47,7 +53,10 @@ const sessions = {};
 setInterval(() => {
   const now = Date.now();
   for (const [id, s] of Object.entries(sessions)) {
-    if (now - s.lastUsed > SESSION_TTL_MS) delete sessions[id];
+    if (now - s.lastUsed > SESSION_TTL_MS) {
+      fs.unlink(s.inputPath, () => {});   // don't keep uploaded data longer than the session
+      delete sessions[id];
+    }
   }
 }, 60 * 60 * 1000).unref();
 
@@ -55,6 +64,31 @@ function getSession(id) {
   const s = sessions[id];
   if (s) s.lastUsed = Date.now();
   return s;
+}
+
+// ─── Rule-based column detection (no data leaves the server) ─────────────────
+const NAME_RULES = [
+  ['time',  t => t.some(w => ['time', 'timestamp', 'datetime', 'date', 'sec', 'seconds', 'unix', 'epoch'].includes(w))],
+  ['ibi',   t => t.some(w => ['ibi', 'rr', 'rri', 'nn', 'interbeat'].includes(w)) || t.join('').includes('interbeat')],
+  ['hr',    t => t.includes('hr') || t.includes('bpm') || t.includes('pulse') || (t.includes('heart') && t.includes('rate'))],
+  ['eda',   t => t.some(w => ['eda', 'gsr', 'sc', 'scl', 'electrodermal'].includes(w)) || (t.includes('skin') && t.some(w => w.startsWith('conduct')))],
+  ['spo2',  t => t.some(w => ['spo2', 'o2sat', 'oxygen'].includes(w))],
+  ['temp',  t => t.some(w => w.startsWith('temp'))],
+  ['resp',  t => t.some(w => w.startsWith('resp') || w.startsWith('breath'))],
+  ['emg',   t => t.includes('emg')],
+  ['eeg',   t => t.includes('eeg')],
+  ['accel', t => t.some(w => w.startsWith('acc'))],
+  ['label', t => t.some(w => ['label', 'class', 'condition', 'emotion', 'state', 'target'].includes(w))],
+];
+
+function ruleDetectColumns(headers) {
+  const map = {};
+  for (const h of headers) {
+    const tokens = h.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const hit = NAME_RULES.find(([, test]) => test(tokens));
+    map[h] = hit ? hit[0] : 'unknown';
+  }
+  return map;
 }
 
 // ─── Claude column detection ──────────────────────────────────────────────────
@@ -69,6 +103,7 @@ Map each header to ONE of these signal types:
 - "time"   : timestamp or sample index
 - "eda"    : electrodermal activity, GSR, skin conductance, galvanic skin response (e.g. basis_gsr, EDA, GSR, SC)
 - "hr"     : heart rate in BPM (e.g. basis_heart_rate, HR, heart_rate)
+- "ibi"    : measured beat-to-beat intervals in ms or s (e.g. IBI, RR, RRI, NN)
 - "spo2"   : blood oxygen saturation
 - "emg"    : electromyography / muscle activity
 - "eeg"    : electroencephalography / brain signal
@@ -87,7 +122,11 @@ Return ONLY valid JSON: {"col_name": "signal_type", ...}`;
   });
   const match = msg.content[0].text.match(/\{[\s\S]*\}/);
   if (!match) throw new Error('Claude returned invalid JSON');
-  return JSON.parse(match[0]);
+  const parsed = JSON.parse(match[0]);
+  // Keep only real headers and known types; anything else becomes "unknown"
+  const map = {};
+  for (const h of headers) map[h] = SIGNAL_TYPES.has(parsed[h]) ? parsed[h] : 'unknown';
+  return map;
 }
 
 // ─── STEP 1: Upload → preview + column map ───────────────────────────────────
@@ -116,17 +155,21 @@ app.post('/upload', (req, res, next) => {
     return res.status(400).json({ error: 'Failed to parse CSV', detail: e.message });
   }
 
-  let columnMap = {};
-  try {
-    columnMap = await claudeDetectColumns(headers, allRows.slice(0, 5));
-  } catch (e) {
-    return res.status(500).json({ error: 'Column detection failed', detail: e.message });
+  let columnMap, mappingSource = 'rules', mappingWarning;
+  if (LLM_ENABLED) {
+    try {
+      columnMap = await claudeDetectColumns(headers, allRows.slice(0, 5));
+      mappingSource = 'llm';
+    } catch (e) {
+      mappingWarning = `LLM column detection failed (${e.message}); used name rules instead.`;
+    }
   }
+  if (!columnMap) columnMap = ruleDetectColumns(headers);
 
-  sessions[sessionId] = { inputPath, columnMap, rows: allRows.length, history: [], lastUsed: Date.now() };
+  sessions[sessionId] = { inputPath, headers, columnMap, rows: allRows.length, history: [], lastUsed: Date.now() };
 
   res.json({
-    sessionId, headers, columnMap,
+    sessionId, headers, columnMap, mappingSource, mappingWarning, chatEnabled: LLM_ENABLED,
     totalRows: allRows.length,
     previewRows: allRows.slice(0, 10)
   });
@@ -134,11 +177,22 @@ app.post('/upload', (req, res, next) => {
 
 // ─── STEP 2: Run analysis ─────────────────────────────────────────────────────
 app.post('/analyze', async (req, res) => {
-  const { sessionId, selectedAnalyses } = req.body;
+  const { sessionId, selectedAnalyses, columnMap } = req.body;
   if (!sessionId) return res.status(400).json({ error: 'Missing sessionId' });
 
   const session = getSession(sessionId);
   if (!session) return res.status(404).json({ error: 'Session not found' });
+
+  // Apply the user's corrections to the detected column types
+  if (columnMap && typeof columnMap === 'object') {
+    const corrected = {};
+    for (const h of session.headers) {
+      const t = columnMap[h] ?? session.columnMap[h] ?? 'unknown';
+      if (!SIGNAL_TYPES.has(t)) return res.status(400).json({ error: `Unknown signal type "${t}" for column "${h}"` });
+      corrected[h] = t;
+    }
+    session.columnMap = corrected;
+  }
 
   const py = spawn('python3', [
     path.join(__dirname, 'python', 'analyze.py'),
@@ -192,16 +246,25 @@ app.post('/chat', async (req, res) => {
   const { sessionId, message } = req.body;
   if (!sessionId || !message) return res.status(400).json({ error: 'Missing fields' });
 
+  if (!LLM_ENABLED) return res.status(503).json({ error: 'The AI assistant is turned off on this server.' });
+
   const session = getSession(sessionId);
   if (!session) return res.status(404).json({ error: 'Session not found' });
 
-  const system = `You are an expert in affective computing and psychophysiology helping a researcher.
-Detected signals: ${JSON.stringify(session.columnMap)}
-Sampling rate: ${session.samplingRate || '?'} Hz | Data points: ${session.rows}
+  const system = `You help a researcher understand the output of a physiological signal analysis.
+
+Rules:
+- Base every statement on the metrics below. Quote the numbers you rely on. If a metric is missing or null, say it was not computed and why if a note explains it; never estimate it yourself.
+- Respect the validity and quality notes (eda_validity_note, eda_quality_note, scr_note, hrv_note, hr_variability_note). If HRV is "hr_derived", say it is an approximation from averaged heart rate.
+- The emotion, arousal and stress values are exploratory proxies from simple rules, not validated measurements. Say so whenever you mention them.
+- Do not diagnose, give medical advice, or claim what a person felt. Suggest a qualified professional for health questions.
+- Say when you are unsure. Keep answers concise.
+
+Signals (column -> type): ${JSON.stringify(session.columnMap)}
+Sampling rate: ${session.samplingRate || '?'} Hz | Rows: ${session.rows}
 Analyses run: ${JSON.stringify(session.selectedAnalyses || [])}
 Metrics: ${JSON.stringify(session.metrics || {}, null, 2)}
-Cross-signal correlations: ${JSON.stringify(session.crossPlots?.correlation || {}, null, 2)}
-Answer clearly and concisely. If a signal wasn't analyzed, say so.`;
+Cross-signal correlations: ${JSON.stringify(session.crossPlots?.correlation || {}, null, 2)}`;
 
   session.history.push({ role: 'user', content: message });
 
@@ -221,4 +284,5 @@ Answer clearly and concisely. If a signal wasn't analyzed, say so.`;
   }
 });
 
-app.listen(PORT, () => console.log(`🧠 Affective Lab → http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`🧠 Affective Lab → http://localhost:${PORT}` +
+  (LLM_ENABLED ? '' : '  (LLM off: rule-based column mapping, no AI assistant)')));

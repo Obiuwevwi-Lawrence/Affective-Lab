@@ -125,20 +125,53 @@ def butter_filter(data, cutoff, fs, btype, order=4):
     return sp.filtfilt(b, a, data)
 
 
+# Sampling-rate thresholds for EDA. SCRs rise over roughly 1–3 s, so they
+# cannot be resolved below ~1 Hz; 4 Hz is the usual minimum for reliable
+# SCR timing (e.g. Empatica E4 records EDA at 4 Hz).
+EDA_MIN_FS_PHASIC = 1.0
+EDA_FULL_FS       = 4.0
+SCR_MIN_AMPLITUDE = 0.01   # µS, minimum amplitude for an SCR to count
+
+
 def preprocess_eda(raw, fs):
+    """Remove high-frequency noise only.
+
+    No high-pass filtering or detrending here: the slow tonic level (SCL) is
+    part of what the decomposition has to estimate, so removing it first
+    would make the SCL output meaningless.
+    """
     if len(raw) < 8:
         return raw
     try:
-        if fs >= 4.0:
-            lp = butter_filter(raw, min(5.0, fs * 0.4),  fs, 'low')
-            hp = butter_filter(lp,  min(0.05, fs * 0.005), fs, 'high')
-            return hp
-        else:
-            x      = np.arange(len(raw), dtype=float)
-            trend  = np.polyval(np.polyfit(x, raw, deg=3), x)
-            return raw - trend
+        if fs >= EDA_FULL_FS:
+            return butter_filter(raw, min(5.0, fs * 0.4), fs, 'low')
+        # Too few samples per second for a stable Butterworth design:
+        # a short median filter removes isolated spikes instead.
+        return (pd.Series(raw).rolling(3, center=True, min_periods=1)
+                .median().values)
     except Exception:
         return raw
+
+
+def decompose_eda(cleaned, fs):
+    """Split EDA into tonic and phasic parts and detect SCRs.
+
+    Uses cvxEDA (Greco et al., 2016) through NeuroKit2. Falls back to
+    NeuroKit2's high-pass method only if cvxEDA is unavailable or fails;
+    the method actually used is returned so it can be reported.
+    """
+    sr = int(round(fs))
+    last_err = None
+    for method in ('cvxeda', 'highpass'):
+        try:
+            phasic_df = nk.eda_phasic(cleaned, sampling_rate=sr, method=method)
+            scl = phasic_df['EDA_Tonic'].values
+            scr = phasic_df['EDA_Phasic'].values
+            _, info = nk.eda_peaks(scr, sampling_rate=sr, method='neurokit')
+            return scl, scr, info, method
+        except Exception as e:
+            last_err = e
+    raise RuntimeError(f'EDA decomposition failed: {last_err}')
 
 
 def preprocess_hr(raw, fs):
@@ -151,201 +184,172 @@ def preprocess_hr(raw, fs):
 # EDA / GSR — comprehensive
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _info_array(info, key, n_peaks):
+    arr = np.asarray(info.get(key, []), dtype=float)
+    return arr if len(arr) == n_peaks else np.full(n_peaks, np.nan)
+
+
 def analyze_eda(df, col, fs):
     metrics, plots = {}, {}
     try:
         raw        = clean_signal(pd.to_numeric(df[col], errors='coerce').values)
         raw_nn     = raw - raw.min() if raw.min() < 0 else raw
         interval_s = 1.0 / fs if fs > 0 else 1.0
-        n_orig     = len(raw_nn)
+        cleaned    = preprocess_eda(raw_nn, fs)
+        n          = len(cleaned)
+        t_s        = [round(i * interval_s, 4) for i in range(n)]
+        dur_min    = max(n * interval_s / 60.0, 1e-6)
 
-        cleaned = preprocess_eda(raw_nn, fs)
-        cleaned = cleaned - cleaned.min()
-
-        # ── NK2 decomposition (upsample to ≥1 Hz if needed) ──────────────────
-        if fs < 1.0:
-            n_up       = max(int(round(n_orig * interval_s)), n_orig)
-            c_up       = np.interp(np.linspace(0, n_orig-1, n_up),
-                                   np.arange(n_orig), cleaned)
-            eda_sig, info = nk.eda_process(c_up, sampling_rate=1)
-
-            def _dn(a):
-                return np.interp(np.arange(n_orig),
-                                 np.linspace(0, n_orig-1, len(a)), a)
-
-            scl = _dn(eda_sig['EDA_Tonic'].values)
-            scr = _dn(eda_sig['EDA_Phasic'].values)
-            up_peaks   = np.where(eda_sig['SCR_Peaks'].values == 1)[0]
-            orig_peaks = np.unique(np.clip(
-                np.round(up_peaks * (n_orig-1) / max(len(scl)-1, 1)).astype(int),
-                0, n_orig-1))
-            peak_idx = orig_peaks
+        # ── how much can this sampling rate support? ─────────────────────────
+        if fs < EDA_MIN_FS_PHASIC:
+            validity = 'tonic_only'
+            note = (f'Sampling rate {fs:.4g} Hz is below {EDA_MIN_FS_PHASIC:g} Hz. '
+                    'SCRs last a few seconds and cannot be resolved, so phasic '
+                    'and SCR metrics are not computed. Only the slow tonic '
+                    'level (SCL) is reported.')
+        elif fs < EDA_FULL_FS:
+            validity = 'limited'
+            note = (f'Sampling rate {fs:.4g} Hz is below {EDA_FULL_FS:g} Hz. '
+                    'SCR counts are usable but rise and recovery times are '
+                    'imprecise.')
         else:
-            eda_sig, info = nk.eda_process(cleaned, sampling_rate=int(round(fs)))
-            scl      = eda_sig['EDA_Tonic'].values
-            scr      = eda_sig['EDA_Phasic'].values
-            peak_idx = np.where(eda_sig['SCR_Peaks'].values == 1)[0]
+            validity, note = 'full', None
+        metrics['eda_validity'] = validity
+        if note:
+            metrics['eda_validity_note'] = note
 
-        peak_amps = scr[peak_idx] if len(peak_idx) else np.array([])
+        has_phasic = validity != 'tonic_only'
+        if has_phasic:
+            scl, scr, info, method = decompose_eda(cleaned, fs)
+            metrics['eda_decomposition_method'] = method
+            all_peaks = np.asarray(info.get('SCR_Peaks', []), dtype=float)
+            all_amps  = _info_array(info, 'SCR_Amplitude', len(all_peaks))
+            all_rise  = _info_array(info, 'SCR_RiseTime', len(all_peaks))
+            all_rec   = _info_array(info, 'SCR_RecoveryTime', len(all_peaks))
+            # Keep only peaks above the minimum SCR amplitude
+            keep      = ~np.isnan(all_peaks) & (np.nan_to_num(all_amps) >= SCR_MIN_AMPLITUDE)
+            peak_idx  = all_peaks[keep].astype(int)
+            peak_amps = all_amps[keep]
+            rise_times     = all_rise[keep]
+            recovery_times = all_rec[keep]
+            rise_times     = rise_times[~np.isnan(rise_times)]
+            recovery_times = recovery_times[~np.isnan(recovery_times)]
+            neg_pct = float(np.mean(scl < 0) * 100)
+            if neg_pct > 0:
+                metrics['eda_quality_note'] = (
+                    f'The tonic estimate is negative for {neg_pct:.1f}% of samples, '
+                    'which is physically impossible. This usually comes from '
+                    'motion artefacts (sudden spikes) in the raw signal; inspect '
+                    'the raw EDA plot before relying on SCL and SCR values.')
+        else:
+            # At this resolution the recorded signal is itself the tonic level
+            scl = cleaned
+            scr = None
+            metrics['eda_decomposition_method'] = 'none (tonic only)'
+            peak_idx = np.array([], dtype=int)
+            peak_amps = rise_times = recovery_times = np.array([])
 
-        # ── time axis ─────────────────────────────────────────────────────────
-        n   = len(cleaned)
-        t_s = [round(i * interval_s, 4) for i in range(n)]
-
-        # ── duration & rates ──────────────────────────────────────────────────
-        dur_min  = max(n * interval_s / 60.0, 1e-6)
-        scr_rate = len(peak_idx) / dur_min
-
-        # ── SCR latency (onset → peak, from NK2 info) ─────────────────────────
-        try:
-            onsets = np.asarray(info.get('SCR_Onsets', []), dtype=float)
-            if fs < 1.0:      # map upsampled onset indices back
-                onsets = np.round(onsets * (n_orig-1) /
-                                  max(n_up-1, 1)).astype(int)
-        except Exception:
-            onsets = np.array([])
-
-        latencies, rise_times, recovery_times = [], [], []
-        try:
-            recoveries = np.asarray(info.get('SCR_Recovery', []), dtype=float)
-            if fs < 1.0:
-                recoveries = np.round(recoveries * (n_orig-1) /
-                                      max(n_up-1, 1)).astype(int)
-        except Exception:
-            recoveries = np.array([])
-
-        for i, pk in enumerate(peak_idx):
-            if i < len(onsets) and onsets[i] < pk:
-                lat = (pk - onsets[i]) * interval_s
-                latencies.append(lat)
-                rise_times.append(lat)
-            if i < len(recoveries) and recoveries[i] > pk:
-                recovery_times.append((recoveries[i] - pk) * interval_s)
-
-        # ── NS-SCRs: peaks with amplitude < 0.02 µS ──────────────────────────
-        ns_scr_threshold = 0.02
-        ns_scr_idx  = [i for i, a in enumerate(peak_amps) if a < ns_scr_threshold]
-        sp_scr_idx  = [i for i, a in enumerate(peak_amps) if a >= ns_scr_threshold]
-
-        # ── Area Under Curve (AUC) of SCR ────────────────────────────────────
-        auc_scr = float(np.trapezoid(np.abs(scr), dx=interval_s))
-        auc_eda = float(np.trapezoid(cleaned,      dx=interval_s))
-
-        # ── metrics ───────────────────────────────────────────────────────────
+        # ── tonic / overall metrics (valid at any rate) ───────────────────────
         metrics.update({
-            # SCL
-            'scl_mean':            safe(np.mean(scl)),
-            'scl_std':             safe(np.std(scl)),
-            'scl_min':             safe(np.min(scl)),
-            'scl_max':             safe(np.max(scl)),
-            # SCR
-            'scr_peaks_count':     int(len(peak_idx)),
-            'scr_rate_per_min':    safe(scr_rate, 3),
-            'scr_mean_amplitude':  safe(np.mean(peak_amps)) if len(peak_amps) else 0.0,
-            'scr_max_amplitude':   safe(np.max(peak_amps))  if len(peak_amps) else 0.0,
-            'scr_std_amplitude':   safe(np.std(peak_amps))  if len(peak_amps) else 0.0,
-            # Latency / timing
-            'scr_mean_latency_s':  safe(np.mean(latencies),  3) if latencies  else None,
-            'scr_mean_rise_s':     safe(np.mean(rise_times),  3) if rise_times else None,
-            'scr_mean_recovery_s': safe(np.mean(recovery_times), 3) if recovery_times else None,
-            # NS-SCRs
-            'ns_scr_count':        len(ns_scr_idx),
-            'ns_scr_rate_per_min': safe(len(ns_scr_idx) / dur_min, 3),
-            # AUC
-            'auc_scr':             safe(auc_scr, 4),
-            'auc_eda':             safe(auc_eda, 4),
-            # EDA overall
-            'eda_mean':            safe(np.mean(cleaned)),
-            'eda_std':             safe(np.std(cleaned)),
-            'eda_min':             safe(np.min(cleaned)),
-            'eda_max':             safe(np.max(cleaned)),
-            # Arousal
-            'arousal_index':       safe(min(scr_rate / 3.0, 1.0), 4),
-            'duration_min':        safe(dur_min, 2),
+            'scl_mean':     safe(np.mean(scl)),
+            'scl_std':      safe(np.std(scl)),
+            'scl_min':      safe(np.min(scl)),
+            'scl_max':      safe(np.max(scl)),
+            'eda_mean':     safe(np.mean(cleaned)),
+            'eda_std':      safe(np.std(cleaned)),
+            'eda_min':      safe(np.min(cleaned)),
+            'eda_max':      safe(np.max(cleaned)),
+            'auc_eda':      safe(float(np.trapezoid(cleaned, dx=interval_s)), 4),
+            'duration_min': safe(dur_min, 2),
         })
 
-        if len(peak_idx) > 1:
-            ipi = np.diff(peak_idx) * interval_s
-            metrics['ipi_mean_s'] = safe(np.mean(ipi), 3)
-            metrics['ipi_std_s']  = safe(np.std(ipi),  3)
-        else:
-            metrics['ipi_mean_s'] = metrics['ipi_std_s'] = None
+        # ── phasic / SCR metrics (only when resolvable) ───────────────────────
+        if has_phasic:
+            scr_rate = len(peak_idx) / dur_min
+            metrics.update({
+                'scr_peaks_count':     int(len(peak_idx)),
+                'scr_rate_per_min':    safe(scr_rate, 3),
+                'scr_min_amplitude_threshold': SCR_MIN_AMPLITUDE,
+                'scr_mean_amplitude':  safe(np.mean(peak_amps)) if len(peak_amps) else 0.0,
+                'scr_max_amplitude':   safe(np.max(peak_amps))  if len(peak_amps) else 0.0,
+                'scr_std_amplitude':   safe(np.std(peak_amps))  if len(peak_amps) else 0.0,
+                # Rise time = SCR onset to peak. Latency (stimulus to onset)
+                # needs event markers, which uploaded files do not have.
+                'scr_mean_rise_s':     safe(np.mean(rise_times), 3) if len(rise_times) else None,
+                'scr_mean_recovery_s': safe(np.mean(recovery_times), 3) if len(recovery_times) else None,
+                'auc_scr':             safe(float(np.trapezoid(np.abs(scr), dx=interval_s)), 4),
+                'arousal_index':       safe(min(scr_rate / 3.0, 1.0), 4),
+                'scr_note': ('No stimulus markers are available, so all SCRs '
+                             'are non-specific and latency is not computed.'),
+            })
+            if len(peak_idx) > 1:
+                ipi = np.diff(peak_idx) * interval_s
+                metrics['ipi_mean_s'] = safe(np.mean(ipi), 3)
+                metrics['ipi_std_s']  = safe(np.std(ipi),  3)
 
         # ── time-windowed features (N_WINDOWS bins, plot-ready) ───────────────
-        wt_scl,   wm_scl   = time_windows(scl,       t_s)
-        wt_scr,   wm_scr   = time_windows(np.abs(scr), t_s)
-        wt_eda,   wm_eda   = time_windows(cleaned,    t_s)
-
-        # SCR rate per window
-        wt_rate, wm_rate = [], []
-        if len(peak_idx):
+        wt_scl, wm_scl = time_windows(scl,     t_s)
+        wt_eda, wm_eda = time_windows(cleaned, t_s)
+        plots['windowed'] = {
+            'scl': {'t': wt_scl, 'y': wm_scl, 'label': 'SCL mean (µS)'},
+            'eda': {'t': wt_eda, 'y': wm_eda, 'label': 'EDA mean (µS)'},
+        }
+        if has_phasic:
+            wt_scr, wm_scr = time_windows(np.abs(scr), t_s)
+            plots['windowed']['scr'] = {'t': wt_scr, 'y': wm_scr,
+                                        'label': '|SCR| mean (µS)'}
+            wt_rate, wm_rate = [], []
             splits = np.array_split(np.arange(n), N_WINDOWS)
             t_sp   = np.array_split(np.asarray(t_s), N_WINDOWS)
             for i, seg in enumerate(splits):
-                pks_in = np.sum((peak_idx >= seg[0]) & (peak_idx <= seg[-1]))
+                if len(seg) == 0:
+                    continue
+                pks_in  = np.sum((peak_idx >= seg[0]) & (peak_idx <= seg[-1]))
                 seg_dur = max((seg[-1] - seg[0] + 1) * interval_s / 60.0, 1e-9)
                 wt_rate.append(float(np.mean(t_sp[i])))
                 wm_rate.append(safe(pks_in / seg_dur, 3))
-
-        plots['windowed'] = {
-            'scl':  {'t': wt_scl,  'y': wm_scl,  'label': 'SCL mean (µS)'},
-            'scr':  {'t': wt_scr,  'y': wm_scr,  'label': '|SCR| mean (µS)'},
-            'eda':  {'t': wt_eda,  'y': wm_eda,  'label': 'EDA mean (µS)'},
-            'rate': {'t': wt_rate, 'y': wm_rate, 'label': 'SCR rate (/min)'},
-        }
+            plots['windowed']['rate'] = {'t': wt_rate, 'y': wm_rate,
+                                         'label': 'SCR rate (/min)'}
 
         # ── continuous plot data ───────────────────────────────────────────────
-        plots['raw']         = {'t': ds(t_s), 'y': ds(to_list(pd.Series(raw_nn)))}
-        plots['cleaned']     = {'t': ds(t_s), 'y': ds(to_list(pd.Series(cleaned)))}
-        plots['scl']         = {'t': ds(t_s), 'y': ds(to_list(pd.Series(scl)))}
-        plots['scr']         = {'t': ds(t_s), 'y': ds(to_list(pd.Series(scr)))}
-        plots['scr_peaks']   = {
-            't':    [round(p * interval_s, 4) for p in peak_idx],
-            'amp':  [safe(a) for a in peak_amps.tolist()],
-            'is_ns':[i in ns_scr_idx for i in range(len(peak_idx))],
-        }
-
-        # Decomposition overlay
-        plots['decomposition'] = {
-            't':       ds(t_s),
-            'cleaned': ds(to_list(pd.Series(cleaned))),
-            'scl':     ds(to_list(pd.Series(scl))),
-            'scr':     ds(to_list(pd.Series(scr))),
-            'peaks_t': [round(p * interval_s, 4) for p in peak_idx],
-            'peaks_y': [safe(scr[p]) for p in peak_idx],
-            'ns_t':    [round(peak_idx[i] * interval_s, 4) for i in ns_scr_idx],
-            'ns_y':    [safe(scr[peak_idx[i]]) for i in ns_scr_idx],
-        }
-
-        # Distributions
+        plots['raw']     = {'t': ds(t_s), 'y': ds(to_list(pd.Series(raw_nn)))}
+        plots['cleaned'] = {'t': ds(t_s), 'y': ds(to_list(pd.Series(cleaned)))}
+        plots['scl']     = {'t': ds(t_s), 'y': ds(to_list(pd.Series(scl)))}
         h_c, h_e = histogram(scl, bins=30)
         plots['scl_hist'] = {'counts': h_c, 'edges': h_e}
 
-        if len(peak_amps) > 1:
-            h_c2, h_e2 = histogram(peak_amps, bins=20)
-            plots['scr_amp_hist'] = {'counts': h_c2, 'edges': h_e2}
-
-        if len(peak_idx) > 2:
-            ipi_arr = np.diff(peak_idx) * interval_s
-            h_c3, h_e3 = histogram(ipi_arr, bins=15)
-            plots['ipi_hist'] = {'counts': h_c3, 'edges': h_e3}
-
-        # AUC over time (cumulative)
-        auc_cumulative = np.cumsum(np.abs(scr)) * interval_s
-        plots['auc_timeline'] = {'t': ds(t_s), 'y': ds(to_list(pd.Series(auc_cumulative)))}
-
-        # SCL vs SCR scatter
-        step2 = max(1, n // MAX_PTS)
-        idx_ds = list(range(0, n, step2))
-        plots['scl_vs_scr'] = {
-            'scl': [safe(scl[i]) for i in idx_ds],
-            'scr': [safe(scr[i]) for i in idx_ds],
-        }
-
-        # Latency distribution
-        if len(latencies) > 1:
-            h_cl, h_el = histogram(latencies, bins=15)
-            plots['latency_hist'] = {'counts': h_cl, 'edges': h_el}
+        if has_phasic:
+            plots['scr'] = {'t': ds(t_s), 'y': ds(to_list(pd.Series(scr)))}
+            plots['scr_peaks'] = {
+                't':   [round(p * interval_s, 4) for p in peak_idx],
+                'amp': [safe(a) for a in peak_amps.tolist()],
+            }
+            plots['decomposition'] = {
+                't':       ds(t_s),
+                'cleaned': ds(to_list(pd.Series(cleaned))),
+                'scl':     ds(to_list(pd.Series(scl))),
+                'scr':     ds(to_list(pd.Series(scr))),
+                'peaks_t': [round(p * interval_s, 4) for p in peak_idx],
+                'peaks_y': [safe(scr[p]) for p in peak_idx],
+            }
+            if len(peak_amps) > 1:
+                h_c2, h_e2 = histogram(peak_amps, bins=20)
+                plots['scr_amp_hist'] = {'counts': h_c2, 'edges': h_e2}
+            if len(peak_idx) > 2:
+                h_c3, h_e3 = histogram(np.diff(peak_idx) * interval_s, bins=15)
+                plots['ipi_hist'] = {'counts': h_c3, 'edges': h_e3}
+            if len(rise_times) > 1:
+                h_cr, h_er = histogram(rise_times, bins=15)
+                plots['rise_hist'] = {'counts': h_cr, 'edges': h_er}
+            auc_cumulative = np.cumsum(np.abs(scr)) * interval_s
+            plots['auc_timeline'] = {'t': ds(t_s),
+                                     'y': ds(to_list(pd.Series(auc_cumulative)))}
+            step2  = max(1, n // MAX_PTS)
+            idx_ds = list(range(0, n, step2))
+            plots['scl_vs_scr'] = {
+                'scl': [safe(scl[i]) for i in idx_ds],
+                'scr': [safe(scr[i]) for i in idx_ds],
+            }
 
     except Exception as e:
         metrics['eda_error'] = str(e)
@@ -353,6 +357,29 @@ def analyze_eda(df, col, fs):
         print(traceback.format_exc(), file=sys.stderr)
 
     return metrics, plots
+
+
+# Which EDA plot ids are backed by which entry in the EDA plot data
+EDA_PLOT_KEYS = {
+    'eda_raw': 'raw', 'eda_cleaned': 'cleaned', 'eda_scl': 'scl',
+    'eda_scr': 'scr', 'eda_scr_peaks': 'scr_peaks', 'eda_decomp': 'decomposition',
+    'eda_scl_hist': 'scl_hist', 'eda_scr_amp_hist': 'scr_amp_hist',
+    'eda_ipi_hist': 'ipi_hist', 'eda_scl_vs_scr': 'scl_vs_scr',
+    'eda_auc': 'auc_timeline', 'eda_rise_hist': 'rise_hist',
+    'eda_windowed_scl': ('windowed', 'scl'), 'eda_windowed_scr': ('windowed', 'scr'),
+    'eda_windowed_rate': ('windowed', 'rate'), 'eda_windowed_eda': ('windowed', 'eda'),
+}
+
+
+def eda_plots_available(plots):
+    out = []
+    for pid, key in EDA_PLOT_KEYS.items():
+        if isinstance(key, tuple):
+            if key[1] in plots.get(key[0], {}):
+                out.append(pid)
+        elif key in plots:
+            out.append(pid)
+    return out
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -380,6 +407,12 @@ def analyze_hr(df, col, fs):
 
         # ── time-domain HRV (only valid at ≥1 Hz) ────────────────────────────
         if fs >= 1.0 and len(rr_ms) > 10:
+            metrics['hrv_source'] = 'hr_derived'
+            metrics['hrv_note'] = (
+                'RR intervals are estimated as 60000/HR from averaged heart '
+                'rate, not measured beat to beat. These HRV values are '
+                'approximations and are not comparable to ECG or PPG '
+                'beat-based HRV. Map an IBI/RR column for standard HRV.')
             diff_rr = np.diff(rr_ms)
             rmssd   = float(np.sqrt(np.mean(diff_rr ** 2)))
             sdnn    = float(np.std(rr_ms))
@@ -394,12 +427,10 @@ def analyze_hr(df, col, fs):
 
             # ── frequency-domain HRV (Welch PSD on RR series) ────────────────
             try:
-                rr_clean = rr_ms[~np.isnan(rr_ms)]
-                # Resample RR to 4 Hz evenly spaced for spectral analysis
-                t_rr  = np.cumsum(rr_clean) / 1000.0   # cumulative time in s
-                t_uni = np.arange(t_rr[0], t_rr[-1], 0.25)   # 4 Hz grid
-                rr_uni = np.interp(t_uni, t_rr, rr_clean)
-                freqs, psd = sp.welch(rr_uni, fs=4.0, nperseg=min(256, len(rr_uni)))
+                psd_plot = rr_psd(rr_ms)
+                if psd_plot is None:
+                    raise ValueError('RR series too short for spectral analysis')
+                freqs, psd = psd_plot.pop('_freqs'), psd_plot.pop('_psd')
 
                 lf_mask = (freqs >= 0.04) & (freqs < 0.15)
                 hf_mask = (freqs >= 0.15) & (freqs < 0.40)
@@ -412,14 +443,7 @@ def analyze_hr(df, col, fs):
                     'lf_hf_ratio':safe(lf_pow / max(hf_pow, 1e-12), 4),
                 })
 
-                # PSD plot data (0–0.5 Hz range)
-                mask_plot = freqs <= 0.5
-                plots['psd'] = {
-                    'freqs': [safe(f, 6) for f in freqs[mask_plot].tolist()],
-                    'psd':   [safe(p, 8) for p in psd[mask_plot].tolist()],
-                    'lf_band': [0.04, 0.15],
-                    'hf_band': [0.15, 0.40],
-                }
+                plots['psd'] = psd_plot
             except Exception as e:
                 metrics['psd_error'] = str(e)
 
@@ -456,6 +480,7 @@ def analyze_hr(df, col, fs):
         else:
             # Low-freq proxy
             hr_var = float(np.std(smoothed))
+            metrics['hrv_source'] = 'none'
             metrics.update({
                 'hr_variability_std':  safe(hr_var, 4),
                 'hr_variability_note': (
@@ -521,6 +546,115 @@ def analyze_hr(df, col, fs):
         import traceback
         print(traceback.format_exc(), file=sys.stderr)
     return metrics, plots
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# HRV from measured beat-to-beat intervals (IBI / RR / NN)
+# ══════════════════════════════════════════════════════════════════════════════
+
+IBI_MIN_MS, IBI_MAX_MS = 300.0, 2000.0   # 30–200 BPM
+
+
+def clean_ibi(values):
+    """Return artefact-filtered intervals in ms, plus the number removed.
+
+    Accepts seconds or milliseconds (decided from the median). Removes
+    intervals outside 300–2000 ms and those differing by more than 20 %
+    from the local median of their neighbours, a common ectopic-beat rule.
+    """
+    ibi = pd.to_numeric(pd.Series(values), errors='coerce').dropna().values.astype(float)
+    if len(ibi) == 0:
+        return ibi, 0
+    if np.median(ibi) < 3.0:            # given in seconds
+        ibi = ibi * 1000.0
+    n_in = len(ibi)
+    ibi = ibi[(ibi >= IBI_MIN_MS) & (ibi <= IBI_MAX_MS)]
+    if len(ibi) >= 5:
+        local = pd.Series(ibi).rolling(5, center=True, min_periods=1).median().values
+        ibi = ibi[np.abs(ibi - local) <= 0.2 * local]
+    return ibi, n_in - len(ibi)
+
+
+def analyze_ibi(df, col):
+    """HRV from measured intervals, computed with NeuroKit2's hrv()."""
+    metrics, plots = {}, {}
+    try:
+        ibi, removed = clean_ibi(df[col].values)
+        if len(ibi) < 30:
+            return {'ibi_error': f'Only {len(ibi)} usable intervals; need at least 30.'}, {}
+        peaks = np.concatenate([[0], np.cumsum(ibi)]).round().astype(int)
+        h = nk.hrv(peaks, sampling_rate=1000).iloc[0]
+        # hrv() normalises the spectrum; recompute LF/HF in absolute ms²
+        try:
+            f = nk.hrv_frequency(peaks, sampling_rate=1000, normalize=False).iloc[0]
+            for key in ('HRV_LF', 'HRV_HF', 'HRV_LFHF'):
+                if key in f:
+                    h[key] = f[key]
+        except Exception:
+            pass
+
+        def g(key, digits=4):
+            return safe(h[key], digits) if key in h else None
+
+        mean_nn = float(np.mean(ibi))
+        diff = np.diff(ibi)
+        metrics.update({
+            'hrv_source':       'ibi',
+            'ibi_count':        int(len(ibi)),
+            'ibi_removed':      int(removed),
+            'mean_rr_ms':       safe(mean_nn, 4),
+            'mean_hr_from_ibi': safe(60000.0 / mean_nn, 4),
+            'sdnn':             g('HRV_SDNN'),
+            'rmssd':            g('HRV_RMSSD'),
+            'nn50':             int(np.sum(np.abs(diff) > 50)),
+            'pnn50':            g('HRV_pNN50'),
+            'lf_power':         g('HRV_LF', 6),
+            'hf_power':         g('HRV_HF', 6),
+            'lf_hf_ratio':      g('HRV_LFHF'),
+            'poincare_sd1':     g('HRV_SD1'),
+            'poincare_sd2':     g('HRV_SD2'),
+            'sample_entropy':   g('HRV_SampEn', 6),
+            'dfa_alpha':        g('HRV_DFA_alpha1'),
+        })
+        if metrics['sdnn'] and metrics['poincare_sd2']:
+            metrics['poincare_ratio'] = safe(metrics['poincare_sd1'] / max(metrics['poincare_sd2'], 1e-9), 4)
+        if metrics['rmssd'] is not None:
+            metrics['stress_index'] = safe(1.0 - min(metrics['rmssd'] / 100.0, 1.0), 4)
+
+        t_beats = (np.cumsum(ibi) / 1000.0).round(4).tolist()
+        plots['rr'] = {'t': ds(t_beats), 'y': ds([round(v, 3) for v in ibi.tolist()])}
+        step = max(1, len(ibi) // MAX_PTS)
+        rr_ds = ibi[::step]
+        plots['poincare'] = {'rr_n':  [safe(v) for v in rr_ds[:-1].tolist()],
+                             'rr_n1': [safe(v) for v in rr_ds[1:].tolist()]}
+        psd = rr_psd(ibi)
+        if psd:
+            psd.pop('_freqs'); psd.pop('_psd')
+            plots['psd'] = psd
+    except Exception as e:
+        metrics['ibi_error'] = str(e)
+        import traceback
+        print(traceback.format_exc(), file=sys.stderr)
+    return metrics, plots
+
+
+def rr_psd(rr_ms):
+    """Welch PSD of an RR series resampled to 4 Hz, for plotting (0–0.5 Hz)."""
+    rr = np.asarray(rr_ms, dtype=float)
+    rr = rr[~np.isnan(rr)]
+    if len(rr) < 10:
+        return None
+    t_rr  = np.cumsum(rr) / 1000.0
+    t_uni = np.arange(t_rr[0], t_rr[-1], 0.25)
+    if len(t_uni) < 16:
+        return None
+    rr_uni = np.interp(t_uni, t_rr, rr)
+    freqs, psd = sp.welch(rr_uni, fs=4.0, nperseg=min(256, len(rr_uni)))
+    mask = freqs <= 0.5
+    return {'freqs': [safe(f, 6) for f in freqs[mask].tolist()],
+            'psd':   [safe(p, 8) for p in psd[mask].tolist()],
+            'lf_band': [0.04, 0.15], 'hf_band': [0.15, 0.40],
+            '_freqs': freqs, '_psd': psd}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -701,7 +835,7 @@ def cross_signal_plots(df, col_map, fs, eda_plots, hr_plots):
 def run_pca(df, col_map):
     result = {}
     try:
-        signal_keys = [k for k in col_map if k not in ('time','label')]
+        signal_keys = [k for k in col_map if k not in ('time','label','ibi')]
         if len(signal_keys) < 2:
             return {'pca_error': 'Need ≥ 2 numeric signal columns'}
         data = pd.DataFrame({
@@ -844,21 +978,19 @@ def main():
     # ── EDA ────────────────────────────────────────────────────────────────────
     eda_plots_ref = {}
     if 'eda' in col_map:
-        for p in ['eda_raw','eda_cleaned','eda_scl','eda_scr','eda_scr_peaks',
-                  'eda_decomp','eda_scl_hist','eda_scr_amp_hist','eda_ipi_hist',
-                  'eda_scl_vs_scr','eda_auc','eda_latency_hist',
-                  'eda_windowed_scl','eda_windowed_scr',
-                  'eda_windowed_rate','eda_windowed_eda']:
-            out['available_plots'].append(p)
         if 'eda' in selected:
             m, p = analyze_eda(df, col_map['eda'], fs)
             out['metrics']['eda'] = m
             out['plots']['eda']   = p
             eda_plots_ref         = p
+            # Offer only the plots this recording could actually produce
+            out['available_plots'] += eda_plots_available(p)
+        else:
+            out['available_plots'] += list(EDA_PLOT_KEYS)
 
     # ── HR ─────────────────────────────────────────────────────────────────────
     if 'hr' in col_map:
-        for p in ['hr_raw','hr_smoothed','hr_hist','hr_poincare',
+        for p in ['hr_raw','hr_smoothed','hr_rr','hr_hist','hr_poincare',
                   'hr_psd','hr_windowed_hr','hr_windowed_rr',
                   'hr_windowed_sdnn','hr_windowed_rmssd',
                   'hr_windowed_nn50','hr_windowed_pnn50']:
@@ -867,6 +999,23 @@ def main():
             m, p = analyze_hr(df, col_map['hr'], fs)
             out['metrics']['hr'] = m
             out['plots']['hr']   = p
+
+    # ── HRV from measured beat intervals (overrides HR-derived HRV) ────────────
+    if 'ibi' in col_map and 'hr' in selected:
+        m, p = analyze_ibi(df, col_map['ibi'])
+        if 'ibi_error' in m:
+            out['metrics'].setdefault('hr', {})['ibi_error'] = m['ibi_error']
+        else:
+            hr_m = out['metrics'].setdefault('hr', {})
+            for k in ('hrv_note', 'hr_variability_std', 'hr_variability_note'):
+                hr_m.pop(k, None)
+            hr_m.update(m)
+            if 'mean_hr' not in hr_m:
+                hr_m['mean_hr'] = m['mean_hr_from_ibi']
+            out['plots'].setdefault('hr', {}).update(p)
+            for pid in ('hr_poincare', 'hr_psd', 'hr_rr'):
+                if pid not in out['available_plots']:
+                    out['available_plots'].append(pid)
 
     # ── SpO2 ───────────────────────────────────────────────────────────────────
     if 'spo2' in col_map:
@@ -917,7 +1066,7 @@ def main():
     # ── Raw overview traces ──────────────────────────────────────────────────────
     out['plots']['overview_traces'] = {}
     for sig, col in col_map.items():
-        if sig in ('time','label'):
+        if sig in ('time','label','ibi'):
             continue
         out['plots']['overview_traces'][sig] = ds(
             to_list(pd.to_numeric(df[col], errors='coerce')))

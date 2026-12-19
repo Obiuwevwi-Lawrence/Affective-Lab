@@ -35,6 +35,13 @@ input[type=file]{display:none}
 .cbadges{display:flex;flex-wrap:wrap;gap:4px}
 .cbadge{background:#e8eaf6;border:1px solid #c5cae9;border-radius:11px;padding:2px 8px;font-size:.66rem;color:#3949ab}
 .cbadge b{color:#c62828}
+.cmap{display:flex;flex-direction:column;gap:4px}
+.cmrow{display:flex;align-items:center;gap:6px;font-size:.68rem;color:#37474f}
+.cmrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmrow select{font-size:.66rem;padding:1px 3px;border:1px solid #c5cae9;border-radius:4px;background:#fff;color:#3949ab}
+.sbnote{font-size:.62rem;color:#78909c;margin-top:6px;line-height:1.4}
+.notice{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:8px 12px;font-size:.7rem;color:#6d4c00;line-height:1.45}
+.notice b{color:#5d4037}
 
 /* analysis items */
 .alist{display:flex;flex-direction:column;gap:4px}
@@ -166,7 +173,8 @@ tr:hover td{background:#f4f5ff}
 
     <div class="sb" id="colSec" style="display:none">
       <div class="sb-lbl">🔍 Detected Signals</div>
-      <div class="cbadges" id="cbadges"></div>
+      <div class="cmap" id="cbadges"></div>
+      <div class="sbnote" id="mapNote"></div>
     </div>
 
     <div class="sb">
@@ -192,7 +200,7 @@ tr:hover td{background:#f4f5ff}
   <div class="main" id="main">
     <div class="empty">
       <span class="eico">📊</span>
-      Upload a CSV file to begin.<br>Claude AI will detect your signal columns automatically.
+      Upload a CSV file to begin.<br>Signal columns are detected automatically; you can correct them before running.
     </div>
   </div>
 
@@ -511,9 +519,9 @@ const PLOT_DEFS = [
   {id:'eda_scr',               title:'SCR — Skin Conductance Response (Phasic)',section:'EDA / GSR',
    legend:[['#e53935','SCR phasic']]},
   {id:'eda_scr_peaks',         title:'SCR Peak Events (Amplitude × Time)',      section:'EDA / GSR',
-   legend:[['#c62828','● Specific SCR'],['#9c27b0','● NS-SCR']]},
+   legend:[['#c62828','● SCR peak']]},
   {id:'eda_decomp',            title:'EDA Full Decomposition Overlay',          section:'EDA / GSR',
-   legend:[['#43a047','Cleaned'],['#fb8c00','SCL'],['#e53935','SCR'],['#c62828','● SCR Peak'],['#9c27b0','● NS-SCR']]},
+   legend:[['#43a047','Cleaned'],['#fb8c00','SCL'],['#e53935','SCR'],['#c62828','● SCR Peak']]},
   {id:'eda_auc',               title:'SCR Cumulative AUC (Arousal Integral)',   section:'EDA / GSR',
    legend:[['#3F51B5','Cumulative SCR AUC']]},
 
@@ -534,8 +542,8 @@ const PLOT_DEFS = [
    legend:[['#e53935','SCR amplitude bins']]},
   {id:'eda_ipi_hist',          title:'Inter-Peak Interval (IPI) Distribution',  section:'EDA / GSR',
    legend:[['#8e24aa','IPI (s) bins']]},
-  {id:'eda_latency_hist',      title:'SCR Latency Distribution',                section:'EDA / GSR',
-   legend:[['#00acc1','Latency (s) bins']]},
+  {id:'eda_rise_hist',         title:'SCR Rise Time Distribution',              section:'EDA / GSR',
+   legend:[['#00acc1','Rise time (s) bins']]},
   {id:'eda_scl_vs_scr',        title:'SCL vs SCR Scatter',                     section:'EDA / GSR',
    legend:[['#3F51B5','SCL × SCR']]},
 
@@ -544,6 +552,8 @@ const PLOT_DEFS = [
    legend:[['#ffcdd2','Raw HR']]},
   {id:'hr_smoothed',           title:'Heart Rate — Smoothed + Mean',            section:'HR / HRV',
    legend:[['#e53935','Smoothed HR'],['#3F51B5','Mean']]},
+  {id:'hr_rr',                 title:'RR Interval Tachogram',                   section:'HR / HRV',
+   legend:[['#6d4c41','RR interval (ms)']]},
   {id:'hr_hist',               title:'HR Distribution',                         section:'HR / HRV',
    legend:[['#e53935','BPM bins']]},
   {id:'hr_poincare',           title:'Poincaré Plot — SD1 / SD2 (HRV)',        section:'HR / HRV',
@@ -596,7 +606,7 @@ const PLOT_DEFS = [
   {id:'correlation',           title:'Signal Correlation Matrix',               section:'Cross-Signal',legend:[]},
 
   // ── Emotion / PCA ──────────────────────────────────────────────
-  {id:'emotion_circumplex',    title:'Valence-Arousal Circumplex',              section:'Emotion',legend:[]},
+  {id:'emotion_circumplex',    title:'Valence-Arousal Circumplex (exploratory proxy, not validated)',              section:'Emotion',legend:[]},
   {id:'pca_biplot',            title:'PCA Biplot',                              section:'PCA',legend:[['#3F51B5','Samples'],['#e53935','Loadings']]},
   {id:'pca_scree',             title:'PCA Scree Plot',                          section:'PCA',legend:[['#3F51B5','Explained variance %']]},
 ];
@@ -609,7 +619,7 @@ let SID=null, CMAP={}, SIGS=[], SEL=new Set(), RES=null, CHARTS={};
 
 const ANALYSES=[
   {id:'eda',     icon:'⚡', label:'EDA / GSR',          sub:'SCL + SCR decomposition',   req:'eda'},
-  {id:'hr',      icon:'❤️',  label:'Heart Rate + HRV',   sub:'RMSSD, SDNN, Poincaré',    req:'hr'},
+  {id:'hr',      icon:'❤️',  label:'Heart Rate + HRV',   sub:'RMSSD, SDNN, Poincaré',    req:['hr','ibi']},
   {id:'spo2',    icon:'🩸', label:'SpO2',                sub:'Oxygen & desaturation',     req:'spo2'},
   {id:'emg',     icon:'💪', label:'EMG',                 sub:'Muscle activity',           req:'emg'},
   {id:'eeg',     icon:'🔬', label:'EEG',                 sub:'Brainwave signal',          req:'eeg'},
@@ -625,9 +635,11 @@ function buildAnalysisList(){
   if(!el)return;
   el.innerHTML='';
   ANALYSES.forEach(a=>{
-    const ok=!a.req||SIGS.includes(a.req);
+    const reqs=a.req?[].concat(a.req):[];
+    const ok=!reqs.length||reqs.some(r=>SIGS.includes(r));
+    if(!ok)SEL.delete(a.id);
     const d=document.createElement('div');
-    d.className='aitem'+(ok?'':' off');
+    d.className='aitem'+(ok?'':' off')+(ok&&SEL.has(a.id)?' on':'');
     d.innerHTML=`<span class="aico">${a.icon}</span>
       <div style="flex:1"><div class="albl">${a.label}</div><div class="asub">${ok?a.sub:'Not in dataset'}</div></div>
       <div class="chk"></div>`;
@@ -640,6 +652,7 @@ function buildAnalysisList(){
     }
     el.appendChild(d);
   });
+  const rb=document.getElementById('runBtn');if(rb)rb.disabled=SEL.size===0;
 }
 buildAnalysisList();
 
@@ -672,17 +685,38 @@ async function doUpload(file){
     const data=await resp.json();
     if(!resp.ok||data.error){showErr('er1',data.error,data.detail);return;}
     SID=data.sessionId; CMAP=data.columnMap||{};
-    SIGS=[...new Set(Object.values(CMAP).filter(v=>v!=='unknown'&&v!=='time'&&v!=='label'))];
-    buildAnalysisList();showColBadges(CMAP);showPreview(data);
+    (data.headers||[]).forEach(h=>{if(!(h in CMAP))CMAP[h]='unknown';});
+    MAPSRC=data.mappingSource||'llm'; MAPWARN=data.mappingWarning||''; CHAT_ON=data.chatEnabled!==false;
+    refreshSigs();buildAnalysisList();showColBadges(CMAP);showPreview(data);
   }catch(e){hideSpin('sp1');showErr('er1','Upload failed: '+e.message);}
+}
+
+const SIG_TYPES=['time','eda','hr','ibi','spo2','emg','eeg','temp','resp','accel','label','unknown'];
+const SIG_NAMES={time:'Time',eda:'EDA / GSR',hr:'Heart rate (BPM)',ibi:'Beat intervals (IBI/RR)',
+  spo2:'SpO2',emg:'EMG',eeg:'EEG',temp:'Temperature',resp:'Respiration',accel:'Accelerometer',
+  label:'Label / condition',unknown:'Ignore'};
+let MAPSRC='llm', MAPWARN='', CHAT_ON=true;
+
+function refreshSigs(){
+  SIGS=[...new Set(Object.values(CMAP).filter(v=>v!=='unknown'&&v!=='time'&&v!=='label'))];
 }
 
 function showColBadges(cmap){
   const el=document.getElementById('cbadges');if(!el)return;
-  el.innerHTML=Object.entries(cmap)
-    .filter(([,t])=>t!=='unknown')
-    .map(([col,type])=>`<div class="cbadge">${esc(col)} → <b>${esc(String(type).toUpperCase())}</b></div>`)
-    .join('');
+  el.innerHTML='';
+  Object.entries(cmap).forEach(([col,type])=>{
+    const row=document.createElement('label');row.className='cmrow';
+    const name=document.createElement('span');name.textContent=col;name.title=col;
+    const sel=document.createElement('select');
+    SIG_TYPES.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=SIG_NAMES[t];sel.appendChild(o);});
+    sel.value=SIG_TYPES.includes(type)?type:'unknown';
+    sel.addEventListener('change',()=>{CMAP[col]=sel.value;refreshSigs();buildAnalysisList();});
+    row.appendChild(name);row.appendChild(sel);el.appendChild(row);
+  });
+  document.getElementById('mapNote').textContent = MAPSRC==='llm'
+    ? 'Suggested by Claude from the column names and first 5 rows, which were sent to Anthropic\'s API. Check each type and correct it if wrong.'
+    : 'Suggested from known column names (no data left this server). Check each type and correct it if wrong.';
+  if(MAPWARN)document.getElementById('mapNote').textContent+=' '+MAPWARN;
   document.getElementById('colSec').style.display='block';
 }
 
@@ -707,7 +741,7 @@ document.getElementById('runBtn').addEventListener('click',async function(){
   try{
     const resp=await fetch('/analyze',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionId:SID,selectedAnalyses:[...SEL]})
+      body:JSON.stringify({sessionId:SID,selectedAnalyses:[...SEL],columnMap:CMAP})
     });
     hideSpin('sp2');this.disabled=false;
     const data=await resp.json();
@@ -743,8 +777,26 @@ function showResults(res){
         <div class="dimtrack"><div class="dimfill" style="width:${vp}%;background:#43a047"></div></div>
         <div class="dimval">${e.valence>=0?'+':''}${(e.valence*100).toFixed(0)}%</div></div>
       <div><div class="dimlbl" style="margin-bottom:4px">Stress</div>
-        <div class="spill ${sc}">${st}</div></div>`;
+        <div class="spill ${sc}">${st}</div></div>
+      <div style="flex-basis:100%;font-size:.64rem;color:#8d6e63">⚠️ Exploratory proxy computed from simple physiological rules. It is not a validated emotion, stress or clinical measurement.</div>`;
     main.appendChild(div);
+  }
+
+  // Validity notes: what this recording can and cannot support
+  const notes=[];
+  if(m.eda?.eda_validity_note)notes.push(['EDA',m.eda.eda_validity_note]);
+  if(m.eda?.eda_decomposition_method&&m.eda.eda_decomposition_method!=='cvxeda'&&m.eda.eda_validity!=='tonic_only')
+    notes.push(['EDA',`Decomposition used the fallback method (${m.eda.eda_decomposition_method}) because cvxEDA was unavailable.`]);
+  if(m.eda?.scr_note)notes.push(['EDA',m.eda.scr_note]);
+  if(m.eda?.eda_quality_note)notes.push(['EDA quality',m.eda.eda_quality_note]);
+  if(m.hr?.hrv_note)notes.push(['HRV',m.hr.hrv_note]);
+  if(m.hr?.hr_variability_note)notes.push(['HRV',m.hr.hr_variability_note]);
+  if(m.hr?.ibi_error)notes.push(['HRV',m.hr.ibi_error]);
+  if(m.hr?.hrv_source==='ibi')notes.push(['HRV',`Computed from ${m.hr.ibi_count} measured beat intervals (${m.hr.ibi_removed} removed as artefacts).`]);
+  if(notes.length){
+    const nd=document.createElement('div');nd.className='notice mrow';nd.style.display='block';
+    nd.innerHTML=notes.map(([k,t])=>`<div><b>${esc(k)}:</b> ${esc(t)}</div>`).join('');
+    main.appendChild(nd);
   }
 
   // Label class distribution
@@ -771,17 +823,13 @@ function showResults(res){
     ['eda','scr_max_amplitude','SCR Max Amp','µS'],
     ['eda','scr_std_amplitude','SCR Amp Std','µS'],
     // EDA — Timing
-    ['eda','scr_mean_latency_s','SCR Latency','s'],
     ['eda','scr_mean_rise_s','SCR Rise Time','s'],
     ['eda','scr_mean_recovery_s','SCR Recovery','s'],
     ['eda','ipi_mean_s','IPI Mean','s'],['eda','ipi_std_s','IPI Std','s'],
-    // EDA — NS-SCR
-    ['eda','ns_scr_count','NS-SCR Count','events'],
-    ['eda','ns_scr_rate_per_min','NS-SCR Rate','/min'],
     // EDA — AUC & arousal
     ['eda','auc_scr','AUC SCR','µS·s'],
     ['eda','auc_eda','AUC EDA','µS·s'],
-    ['eda','arousal_index','Arousal Index',''],
+    ['eda','arousal_index','Arousal Index (proxy)',''],
     ['eda','eda_mean','EDA Mean','µS'],['eda','eda_std','EDA Std','µS'],
     // HR — time domain
     ['hr','mean_hr','Mean HR','BPM'],['hr','mean_rr_ms','Mean RR','ms'],
@@ -790,13 +838,13 @@ function showResults(res){
     ['hr','rmssd','RMSSD','ms'],['hr','sdnn','SDNN','ms'],
     ['hr','nn50','NN50','beats'],['hr','pnn50','pNN50','%'],
     // HR — frequency domain
-    ['hr','lf_power','LF Power','ms²/Hz'],
-    ['hr','hf_power','HF Power','ms²/Hz'],
+    ['hr','lf_power','LF Power','ms²'],
+    ['hr','hf_power','HF Power','ms²'],
     ['hr','lf_hf_ratio','LF/HF Ratio',''],
     // HR — nonlinear
     ['hr','poincare_sd1','SD1','ms'],['hr','poincare_sd2','SD2','ms'],
     ['hr','sample_entropy','SampEn',''],
-    ['hr','stress_index','Stress Index',''],
+    ['hr','stress_index','Stress Index (proxy)',''],
     // SpO2
     ['spo2','spo2_mean','SpO2 Mean','%'],['spo2','spo2_min','SpO2 Min','%'],
     ['spo2','spo2_desaturation_pct','Desat','%'],
@@ -945,10 +993,9 @@ async function exportPdf(){
       scl_min:'SCL Min (µS)',          scl_max:'SCL Max (µS)',
       scr_peaks_count:'SCR Peaks',     scr_rate_per_min:'SCR Rate (/min)',
       scr_mean_amplitude:'SCR Mean Amp (µS)', scr_max_amplitude:'SCR Max Amp (µS)',
-      scr_std_amplitude:'SCR Amp Std', scr_mean_latency_s:'SCR Latency (s)',
+      scr_std_amplitude:'SCR Amp Std',
       scr_mean_rise_s:'SCR Rise Time (s)', scr_mean_recovery_s:'SCR Recovery (s)',
       ipi_mean_s:'IPI Mean (s)',       ipi_std_s:'IPI Std (s)',
-      ns_scr_count:'NS-SCR Count',     ns_scr_rate_per_min:'NS-SCR Rate (/min)',
       auc_scr:'AUC SCR (µS·s)',        auc_eda:'AUC EDA (µS·s)',
       arousal_index:'Arousal Index',   duration_min:'Duration (min)',
       eda_mean:'EDA Mean (µS)',         eda_std:'EDA Std (µS)',
@@ -958,7 +1005,7 @@ async function exportPdf(){
       hr_range:'HR Range (BPM)',
       rmssd:'RMSSD (ms)',              sdnn:'SDNN (ms)',
       nn50:'NN50 (beats)',             pnn50:'pNN50 (%)',
-      lf_power:'LF Power (ms²/Hz)',    hf_power:'HF Power (ms²/Hz)',
+      lf_power:'LF Power (ms²)',        hf_power:'HF Power (ms²)',
       lf_hf_ratio:'LF/HF Ratio',
       poincare_sd1:'Poincaré SD1 (ms)', poincare_sd2:'Poincaré SD2 (ms)',
       sample_entropy:'Sample Entropy',  stress_index:'Stress Index',
@@ -1315,10 +1362,10 @@ function buildChart(pid, res){
     const p=plots.eda.auc_timeline;
     cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#3F51B5'}],yLabel:'Cumul. AUC (µS·s)',xLabel:'Time (s)'};
   }
-  // Latency histogram
-  else if(pid==='eda_latency_hist' && plots.eda?.latency_hist){
-    const h=plots.eda.latency_hist;
-    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#00acc1'}],yLabel:'Count',xLabel:'Latency (s)'};
+  // Rise time histogram
+  else if(pid==='eda_rise_hist' && plots.eda?.rise_hist){
+    const h=plots.eda.rise_hist;
+    cfg={type:'bar',traces:[{edges:h.edges,counts:h.counts,color:'#00acc1'}],yLabel:'Count',xLabel:'Rise time (s)'};
   }
   // ── EDA windowed ──────────────────────────────────────────────
   else if(pid==='eda_windowed_scl' && plots.eda?.windowed?.scl){
@@ -1345,6 +1392,10 @@ function buildChart(pid, res){
   else if(pid==='hr_raw' && plots.hr?.raw){
     const p=plots.hr.raw;
     cfg={type:'area',traces:[{x:p.t,y:p.y,color:'#ffcdd2'}],yLabel:'BPM',xLabel:'Time (s)'};
+  }
+  else if(pid==='hr_rr' && plots.hr?.rr){
+    const p=plots.hr.rr;
+    cfg={type:'line',traces:[{x:p.t,y:p.y,color:'#6d4c41'}],yLabel:'RR (ms)',xLabel:'Time (s)'};
   }
   else if(pid==='hr_smoothed' && plots.hr?.smoothed){
     const p=plots.hr.smoothed;
@@ -1524,7 +1575,13 @@ function openChat(){
   document.getElementById('cinput').disabled=false;
   document.getElementById('csend').disabled=false;
   document.getElementById('cmsgs').innerHTML='';
-  addMsg('s','Analysis ready — ask anything!');
+  if(!CHAT_ON){
+    document.getElementById('cinput').disabled=true;document.getElementById('csend').disabled=true;
+    document.getElementById('cdot').classList.remove('on');
+    addMsg('s','The AI assistant is turned off on this server, so no data is sent to an outside service.');
+    return;
+  }
+  addMsg('s','Analysis ready. The assistant answers from the computed metrics only. Its replies can be wrong and are not medical advice. Your questions and the metrics are sent to Anthropic\'s API.');
   addMsg('a','Ready! Try:\n• "What do the SCL and SCR tell us?"\n• "Is the HRV significant?"\n• "Summarise the key findings."');
   document.getElementById('cinput').focus();
 }

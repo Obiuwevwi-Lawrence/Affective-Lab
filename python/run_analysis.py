@@ -60,6 +60,9 @@ KNOWN_SCHEMAS = {
     "time": "time",
     "spo2": "spo2",
     "temp": "temp",
+    "ibi":  "ibi",
+    "rr":   "ibi",
+    "rri":  "ibi",
 }
 
 
@@ -183,6 +186,9 @@ def save_results(run_id, csv_path, data, col_map):
 
     if eda:
         lines.append("\n── EDA / Skin Conductance ──────────────────────────")
+        lines.append(f"  Validity:        {eda.get('eda_validity', 'N/A')} ({eda.get('eda_decomposition_method', 'N/A')})")
+        if eda.get('eda_validity_note'):
+            lines.append(f"  Note:            {eda['eda_validity_note']}")
         lines.append(f"  SCL Mean:        {eda.get('scl_mean', 'N/A')} µS")
         lines.append(f"  SCL Std:         {eda.get('scl_std', 'N/A')} µS")
         lines.append(f"  SCL Max:         {eda.get('scl_max', 'N/A')} µS")
@@ -193,6 +199,7 @@ def save_results(run_id, csv_path, data, col_map):
 
     if hrv:
         lines.append("\n── Heart Rate / HRV ────────────────────────────────")
+        lines.append(f"  HRV source:      {hrv.get('hrv_source', 'N/A')}")
         lines.append(f"  Mean HR:         {hrv.get('mean_hr', 'N/A')} BPM")
         lines.append(f"  HR Range:        {hrv.get('min_hr', 'N/A')}–{hrv.get('max_hr', 'N/A')} BPM")
         lines.append(f"  SDNN:            {hrv.get('sdnn', 'N/A')} ms")
@@ -278,8 +285,8 @@ def process_file(csv_path, verbose=True):
         print(f"  Mapped:  {col_map}")
 
     # Check we have at least eda or hr
-    if not any(v in ("eda", "hr") for v in col_map.values()):
-        print(f"  [SKIP] No EDA or HR column detected.")
+    if not any(v in ("eda", "hr", "ibi") for v in col_map.values()):
+        print(f"  [SKIP] No EDA, HR or IBI column detected.")
         return None, None
 
     if verbose:
