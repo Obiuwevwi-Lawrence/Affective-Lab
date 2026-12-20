@@ -436,7 +436,12 @@ def write_markdown(path, agree, info):
               f"- EDA windows: {info['n_eda_windows']} of {info['eda_window']} s",
               f"- HRV windows: {info['n_hrv_windows']} of {info['hrv_window']} s "
               f"(beat coverage ≥ {info['min_coverage']:.0%})",
-              f"- HR-vs-IBI windows: {info['n_hr_windows']}", '',
+              f"- HR-vs-IBI windows: {info['n_hr_windows']}", '']
+    if info['hrv_window'] < 120:
+        lines += [f"> **Short HRV windows ({info['hrv_window']:g} s).** LF power (0.04–0.15 Hz) "
+                  "and LF/HF need at least about 2 minutes of data, so treat those rows as "
+                  "unreliable. Time-domain and Poincaré metrics are usable on ultra-short windows.", '']
+    lines += [
               '## Settings', '',
               f"- SCR minimum amplitude for every tool: {SCR_MIN_AMPLITUDE} µS",
               f"- BioSPPy input resampled to {BIOSPPY_FS:g} Hz (its fixed 5 Hz low-pass needs a higher rate)",
