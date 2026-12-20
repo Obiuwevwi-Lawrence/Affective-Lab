@@ -424,12 +424,21 @@ def fmt(v, digits=3):
 
 
 def versions():
-    v = {'python': platform.python_version(), 'numpy': np.__version__,
-         'pandas': pd.__version__, 'neurokit2': nk.__version__}
+    # Read installed package metadata: some libraries' __version__ lags the release
+    from importlib.metadata import version, PackageNotFoundError
+
+    def pkg(name, fallback):
+        try:
+            return version(name)
+        except PackageNotFoundError:
+            return fallback
+
+    v = {'python': platform.python_version(), 'numpy': pkg('numpy', np.__version__),
+         'pandas': pkg('pandas', pd.__version__), 'neurokit2': pkg('neurokit2', nk.__version__)}
     if biosppy_eda is not None:
-        v['biosppy'] = biosppy.__version__
+        v['biosppy'] = pkg('biosppy', biosppy.__version__)
     if hrvanalysis is not None:
-        v['hrv-analysis'] = getattr(hrvanalysis, '__version__', 'installed')
+        v['hrv-analysis'] = pkg('hrv-analysis', 'installed')
     try:
         v['affective_lab_commit'] = subprocess.check_output(
             ['git', '-C', str(ROOT), 'rev-parse', '--short', 'HEAD'], text=True).strip()
