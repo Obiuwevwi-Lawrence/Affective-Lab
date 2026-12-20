@@ -1,6 +1,6 @@
 # Affective Lab benchmark results
 
-Generated 2026-12-20 17:30.
+Generated 2026-12-20 17:37.
 
 ## Data
 
@@ -24,9 +24,9 @@ Generated 2026-12-20 17:30.
 - numpy: 2.5.3
 - pandas: 3.0.5
 - neurokit2: 0.3.0
-- biosppy: 2.1.2
+- biosppy: 2.2.4
 - hrv-analysis: 1.0.6
-- affective_lab_commit: d10e978
+- affective_lab_commit: c622a31
 
 ## EDA: Affective Lab vs NeuroKit2 default
 
