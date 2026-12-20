@@ -49,6 +49,17 @@ Options:
 - `agreement.csv`: one row per comparison and metric.
 - `windows_*.csv`: the per-window values behind every statistic.
 - `bland_altman_*.png`: Bland–Altman plots (with `--plots`).
+- `per_subject.md` and `agreement_by_subject.csv` (when there is more than one subject): the same statistics computed within each subject, summarised as median [IQR] across subjects, plus a CCC table per subject. Pooled statistics mix differences between people with differences within a person, which can make agreement look better; report the per-subject figures alongside them. To redo this step for an earlier run: `python benchmark/per_subject.py benchmark/results/<run>`.
+
+### WESAD results (wrist E4, 15 subjects)
+
+`benchmark/results/` holds the runs on the WESAD E4 wrist data of all 15 subjects (S2–S17; WESAD has no S1 or S12):
+
+- `wesad_all_e4_hrv300/`: 300 s HRV windows. Only 16 windows across all subjects have enough clean beats, because E4 beat files have long gaps.
+- `wesad_all_e4_hrv60/`: 60 s HRV windows (161 windows). Use it for time-domain and Poincaré HRV; LF and LF/HF are not reliable on 60 s.
+- `wesad_S2_e4_hrv300/`, `wesad_S2_e4_hrv60/`: the single-subject runs on S2.
+
+The EDA results are identical in both all-subject folders (1774 windows of 60 s).
 
 ### Fairness choices
 

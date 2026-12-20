@@ -80,6 +80,20 @@ BIOSPPY_FS = 16.0             # BioSPPy's fixed 5 Hz low-pass needs fs > 10 Hz
 EDA_METRICS = ['scl_mean', 'scr_count', 'scr_amp_mean', 'scr_rise_mean']
 HRV_METRICS = ['sdnn', 'rmssd', 'pnn50', 'lf', 'hf', 'lf_hf', 'sd1', 'sd2', 'sampen']
 HR_VS_IBI_METRICS = ['sdnn', 'rmssd', 'pnn50', 'lf_hf']
+# (window table, test tool, reference tool, metrics, label)
+COMPARISONS = [
+    ('eda', 'affective_lab', 'neurokit2', EDA_METRICS, 'EDA: Affective Lab vs NeuroKit2 default'),
+    ('eda', 'affective_lab', 'biosppy', EDA_METRICS, 'EDA: Affective Lab vs BioSPPy'),
+    ('eda', 'neurokit2', 'biosppy', EDA_METRICS, 'EDA baseline: NeuroKit2 vs BioSPPy'),
+    ('eda_sampling_rate', '2hz', 'original', EDA_METRICS,
+     'EDA sampling rate: Affective Lab at 2 Hz vs original rate'),
+    ('eda_sampling_rate', '1hz', 'original', EDA_METRICS,
+     'EDA sampling rate: Affective Lab at 1 Hz vs original rate'),
+    ('hrv', 'affective_lab', 'hrvanalysis', HRV_METRICS,
+     'HRV: Affective Lab vs hrv-analysis (same beat intervals)'),
+    ('hr_vs_ibi', 'hr_derived', 'ibi', HR_VS_IBI_METRICS,
+     'HRV approximation: from averaged heart rate vs from measured beat intervals'),
+]
 METRIC_LABELS = {
     'scl_mean': 'Mean SCL (µS)', 'scr_count': 'SCR count', 'scr_amp_mean': 'Mean SCR amplitude (µS)',
     'scr_rise_mean': 'Mean SCR rise time (s)', 'sdnn': 'SDNN (ms)', 'rmssd': 'RMSSD (ms)',
@@ -269,7 +283,7 @@ def hrv_from_hr(hr_values, fs):
 def agreement(test, ref):
     a = np.asarray(test, dtype=float)
     b = np.asarray(ref, dtype=float)
-    ok = ~(np.isnan(a) | np.isnan(b))
+    ok = np.isfinite(a) & np.isfinite(b)   # inf (e.g. undefined SampEn) counts as missing
     a, b = a[ok], b[ok]
     n = len(a)
     row = {'n': n, 'rho': np.nan, 'rho_p': np.nan, 'ccc': np.nan, 'mae': np.nan,
@@ -496,7 +510,7 @@ def write_plots(out_dir, frames, agree):
         for ax, (_, r) in zip(axes.flat, g.iterrows()):
             a = df[f'{r.test}__{r.metric}'].astype(float).values
             b = df[f'{r.reference}__{r.metric}'].astype(float).values
-            ok = ~(np.isnan(a) | np.isnan(b))
+            ok = np.isfinite(a) & np.isfinite(b)   # inf (e.g. undefined SampEn) counts as missing
             mean, diff = (a[ok] + b[ok]) / 2, a[ok] - b[ok]
             ax.scatter(mean, diff, s=8, alpha=0.6, color='#3F51B5')
             for y, style in ((r.bias, '-'), (r.loa_low, '--'), (r.loa_high, '--')):
@@ -564,33 +578,13 @@ def main():
         if not df.empty:
             df.to_csv(out_dir / f'windows_{name}.csv', index=False)
 
+    tables = {'eda': eda_df, 'eda_sampling_rate': rate_df, 'hrv': hrv_df, 'hr_vs_ibi': hr_df}
     rows, frames = [], {}
-    eda_comparisons = [
-        ('affective_lab', 'neurokit2', 'EDA: Affective Lab vs NeuroKit2 default'),
-        ('affective_lab', 'biosppy', 'EDA: Affective Lab vs BioSPPy'),
-        ('neurokit2', 'biosppy', 'EDA baseline: NeuroKit2 vs BioSPPy'),
-    ]
-    for test, ref, comp in eda_comparisons:
-        new = compare(eda_df, test, ref, EDA_METRICS, comp)
+    for table, test, ref, metrics, comp in COMPARISONS:
+        new = compare(tables[table], test, ref, metrics, comp)
         rows += new
         if new:
-            frames[comp] = eda_df
-    for target in ('2hz', '1hz'):
-        comp = f'EDA sampling rate: Affective Lab at {target[:-2]} Hz vs original rate'
-        new = compare(rate_df, target, 'original', EDA_METRICS, comp)
-        rows += new
-        if new:
-            frames[comp] = rate_df
-    comp = 'HRV: Affective Lab vs hrv-analysis (same beat intervals)'
-    new = compare(hrv_df, 'affective_lab', 'hrvanalysis', HRV_METRICS, comp)
-    rows += new
-    if new:
-        frames[comp] = hrv_df
-    comp = 'HRV approximation: from averaged heart rate vs from measured beat intervals'
-    new = compare(hr_df, 'hr_derived', 'ibi', HR_VS_IBI_METRICS, comp)
-    rows += new
-    if new:
-        frames[comp] = hr_df
+            frames[comp] = tables[table]
 
     agree = pd.DataFrame(rows)
     if agree.empty:
@@ -613,6 +607,13 @@ def main():
             write_plots(out_dir, frames, agree)
         except Exception as e:
             log(f'Plots skipped: {e}')
+    if len(subjects) > 1:
+        import per_subject
+        res = per_subject.by_subject(out_dir)
+        if not res.empty:
+            res.to_csv(out_dir / 'agreement_by_subject.csv', index=False)
+            per_subject.write_md(out_dir / 'per_subject.md', res)
+            log('Per-subject agreement: per_subject.md')
     (out_dir / 'run.log').write_text('\n'.join(log_lines) + '\n')
     log(f'\nDone. See {out_dir / "summary.md"}')
 

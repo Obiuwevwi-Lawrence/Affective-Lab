@@ -1,0 +1,32 @@
+Found 15 subject(s). Output: benchmark/results/wesad_all_e4_hrv300
+  [S10_E4_Data] EDA: 113.7 min at 4 Hz, 113 windows
+  [S11_E4_Data] EDA: 107.7 min at 4 Hz, 107 windows
+  [S13_E4_Data] EDA: 114.4 min at 4 Hz, 114 windows
+  [S14_E4_Data] EDA: 116.4 min at 4 Hz, 116 windows
+  [S15_E4_Data] EDA: 110.7 min at 4 Hz, 110 windows
+  [S16_E4_Data] EDA: 118.5 min at 4 Hz, 118 windows
+  [S17_E4_Data] EDA: 120.5 min at 4 Hz, 120 windows
+  [S2_E4_Data] EDA: 131.2 min at 4 Hz, 131 windows
+  [S3_E4_Data] EDA: 128.7 min at 4 Hz, 128 windows
+  [S4_E4_Data] EDA: 133.3 min at 4 Hz, 133 windows
+  [S5_E4_Data] EDA: 125.8 min at 4 Hz, 125 windows
+  [S6_E4_Data] EDA: 138.7 min at 4 Hz, 138 windows
+  [S7_E4_Data] EDA: 108.2 min at 4 Hz, 108 windows
+  [S8_E4_Data] EDA: 110.6 min at 4 Hz, 110 windows
+  [S9_E4_Data] EDA: 103.8 min at 4 Hz, 103 windows
+  [S10_E4_Data] HRV: 3 windows with ≥80% beat coverage
+  [S11_E4_Data] HRV: 0 windows with ≥80% beat coverage
+  [S13_E4_Data] HRV: 1 windows with ≥80% beat coverage
+  [S14_E4_Data] HRV: 2 windows with ≥80% beat coverage
+  [S15_E4_Data] HRV: 3 windows with ≥80% beat coverage
+  [S16_E4_Data] HRV: 0 windows with ≥80% beat coverage
+  [S17_E4_Data] HRV: 0 windows with ≥80% beat coverage
+  [S2_E4_Data] HRV: 1 windows with ≥80% beat coverage
+  [S3_E4_Data] HRV: 0 windows with ≥80% beat coverage
+  [S4_E4_Data] HRV: 1 windows with ≥80% beat coverage
+  [S5_E4_Data] HRV: 0 windows with ≥80% beat coverage
+  [S6_E4_Data] HRV: 1 windows with ≥80% beat coverage
+  [S7_E4_Data] HRV: 2 windows with ≥80% beat coverage
+  [S8_E4_Data] HRV: 0 windows with ≥80% beat coverage
+  [S9_E4_Data] HRV: 2 windows with ≥80% beat coverage
+Per-subject agreement: per_subject.md
