@@ -167,7 +167,11 @@ def decompose_eda(cleaned, fs):
             phasic_df = nk.eda_phasic(cleaned, sampling_rate=sr, method=method)
             scl = phasic_df['EDA_Tonic'].values
             scr = phasic_df['EDA_Phasic'].values
-            _, info = nk.eda_peaks(scr, sampling_rate=sr, method='neurokit')
+            # amplitude_min=0 turns off NeuroKit2's relative cutoff (10 % of the
+            # largest peak), which lets one artefact hide most real SCRs. The
+            # fixed SCR_MIN_AMPLITUDE in µS is applied by the caller instead.
+            _, info = nk.eda_peaks(scr, sampling_rate=sr, method='neurokit',
+                                   amplitude_min=0)
             return scl, scr, info, method
         except Exception as e:
             last_err = e

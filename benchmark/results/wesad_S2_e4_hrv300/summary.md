@@ -1,6 +1,6 @@
 # Affective Lab benchmark results
 
-Generated 2026-12-20 14:04.
+Generated 2026-12-20 14:10.
 
 ## Data
 
@@ -24,25 +24,25 @@ Generated 2026-12-20 14:04.
 - neurokit2: 0.3.0
 - biosppy: 2.1.2
 - hrv-analysis: 1.0.6
-- affective_lab_commit: e1be495
+- affective_lab_commit: 9281ae3
 
 ## EDA: Affective Lab vs NeuroKit2 default
 
 | Metric | n | Spearman ρ | CCC | MAE | MAE % | Bias [95 % LoA] |
 |---|---|---|---|---|---|---|
 | Mean SCL (µS) | 131 | 0.895 | 0.897 | 0.086 | 15.7 | -0.086 [-0.443, 0.271] |
-| SCR count | 131 | 0.690 | 0.322 | 0.855 | 80.0 | -0.855 [-4.462, 2.752] |
-| Mean SCR amplitude (µS) | 22 | 0.521 | 0.504 | 0.191 | 51.0 | 0.066 [-0.436, 0.568] |
-| Mean SCR rise time (s) | 22 | 0.322 | 0.223 | 1.085 | 88.1 | 0.839 [-3.098, 4.777] |
+| SCR count | 131 | 0.702 | 0.389 | 3.863 | 361.4 | 3.847 [-2.135, 9.829] |
+| Mean SCR amplitude (µS) | 47 | 0.803 | 0.540 | 0.119 | 44.9 | -0.109 [-0.373, 0.154] |
+| Mean SCR rise time (s) | 47 | 0.023 | 0.030 | 0.994 | 75.7 | 0.869 [-1.120, 2.859] |
 
 ## EDA: Affective Lab vs BioSPPy
 
 | Metric | n | Spearman ρ | CCC | MAE | MAE % | Bias [95 % LoA] |
 |---|---|---|---|---|---|---|
 | Mean SCL (µS) | 131 | 0.903 | 0.916 | 0.067 | 12.9 | -0.059 [-0.384, 0.265] |
-| SCR count | 131 | 0.491 | 0.073 | 4.298 | 95.3 | -4.298 [-10.954, 2.359] |
-| Mean SCR amplitude (µS) | 22 | 0.080 | 0.002 | 0.300 | 192.4 | 0.285 [-0.299, 0.869] |
-| Mean SCR rise time (s) | 22 | 0.269 | 0.267 | 1.397 | 57.9 | -0.342 [-4.300, 3.616] |
+| SCR count | 131 | 0.936 | 0.903 | 1.092 | 24.2 | 0.405 [-3.032, 3.841] |
+| Mean SCR amplitude (µS) | 106 | 0.925 | 0.593 | 0.033 | 42.9 | 0.012 [-0.142, 0.165] |
+| Mean SCR rise time (s) | 106 | 0.340 | 0.227 | 0.810 | 31.2 | -0.452 [-2.598, 1.695] |
 
 ## EDA baseline: NeuroKit2 vs BioSPPy
 
@@ -58,18 +58,18 @@ Generated 2026-12-20 14:04.
 | Metric | n | Spearman ρ | CCC | MAE | MAE % | Bias [95 % LoA] |
 |---|---|---|---|---|---|---|
 | Mean SCL (µS) | 131 | 0.966 | 0.970 | 0.034 | 7.4 | 0.028 [-0.166, 0.221] |
-| SCR count | 131 | 0.743 | 0.666 | 0.260 | 121.4 | 0.260 [-0.896, 1.415] |
-| Mean SCR amplitude (µS) | 22 | 0.588 | 0.569 | 0.213 | 48.4 | -0.029 [-0.554, 0.497] |
-| Mean SCR rise time (s) | 22 | 0.198 | 0.163 | 2.444 | 118.0 | 1.830 [-5.116, 8.777] |
+| SCR count | 131 | 0.955 | 0.876 | 1.023 | 20.8 | -0.931 [-4.310, 2.448] |
+| Mean SCR amplitude (µS) | 108 | 0.963 | 0.845 | 0.018 | 20.8 | -0.009 [-0.109, 0.091] |
+| Mean SCR rise time (s) | 108 | 0.657 | 0.624 | 0.763 | 34.2 | 0.674 [-0.974, 2.322] |
 
 ## EDA sampling rate: Affective Lab at 1 Hz vs original rate
 
 | Metric | n | Spearman ρ | CCC | MAE | MAE % | Bias [95 % LoA] |
 |---|---|---|---|---|---|---|
 | Mean SCL (µS) | 131 | 0.925 | 0.938 | 0.050 | 10.9 | 0.045 [-0.232, 0.322] |
-| SCR count | 131 | 0.598 | 0.470 | 0.466 | 217.9 | 0.450 [-1.272, 2.173] |
-| Mean SCR amplitude (µS) | 21 | 0.348 | 0.233 | 0.228 | 50.6 | -0.142 [-0.674, 0.389] |
-| Mean SCR rise time (s) | 21 | 0.103 | 0.159 | 2.730 | 127.9 | 2.135 [-2.205, 6.475] |
+| SCR count | 131 | 0.913 | 0.615 | 1.939 | 39.4 | -1.863 [-7.221, 3.496] |
+| Mean SCR amplitude (µS) | 106 | 0.922 | 0.592 | 0.033 | 37.6 | -0.016 [-0.169, 0.136] |
+| Mean SCR rise time (s) | 106 | 0.566 | 0.251 | 1.961 | 87.8 | 1.903 [-0.201, 4.007] |
 
 ## HRV: Affective Lab vs hrv-analysis (same beat intervals)
 
