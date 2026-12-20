@@ -131,6 +131,8 @@ def butter_filter(data, cutoff, fs, btype, order=4):
 EDA_MIN_FS_PHASIC = 1.0
 EDA_FULL_FS       = 4.0
 SCR_MIN_AMPLITUDE = 0.01   # µS, minimum amplitude for an SCR to count
+SCR_MAX_RISE_S    = 5.0    # s, onset search window before each peak
+SCR_MAX_RECOVERY_S = 20.0  # s, search window for half recovery after a peak
 
 
 def preprocess_eda(raw, fs):
@@ -193,6 +195,50 @@ def _info_array(info, key, n_peaks):
     return arr if len(arr) == n_peaks else np.full(n_peaks, np.nan)
 
 
+def scr_trough_to_peak(scr, peaks, fs):
+    """Amplitude, rise time and half-recovery time for each SCR peak.
+
+    The onset is the nearest trough before the peak: walking back from the
+    peak while the phasic signal keeps falling (trough-to-peak scoring).
+    If the walk reaches SCR_MAX_RISE_S seconds without finding a trough, the
+    signal has been rising steadily for longer than an SCR rises, so the
+    rise time is unknown (NaN) and the amplitude covers only that window.
+    This stops slow ramps from being scored as SCRs that rise for 10 s or
+    more.
+
+    Half recovery is the first point after the peak where the signal falls
+    to half the amplitude, searched up to the next peak or
+    SCR_MAX_RECOVERY_S seconds; NaN if it never does.
+    """
+    n = len(scr)
+    w_rise = max(1, int(round(SCR_MAX_RISE_S * fs)))
+    w_rec  = max(1, int(round(SCR_MAX_RECOVERY_S * fs)))
+    amps = np.full(len(peaks), np.nan)
+    rise = np.full(len(peaks), np.nan)
+    rec  = np.full(len(peaks), np.nan)
+    for i, pk in enumerate(peaks):
+        start = max(0, pk - w_rise)
+        if pk <= start:
+            continue
+        onset = pk
+        while onset > start and scr[onset - 1] < scr[onset]:
+            onset -= 1
+        amps[i] = scr[pk] - scr[onset]
+        if onset > start or (onset == 0 and pk - onset < w_rise):
+            # found a trough (or the recording start) within the window
+            if onset < pk:
+                rise[i] = (pk - onset) / fs
+        if amps[i] > 0:
+            stop = min(n, pk + w_rec + 1)
+            if i + 1 < len(peaks):
+                stop = min(stop, peaks[i + 1] + 1)
+            after = scr[pk + 1:stop]
+            below = np.where(after <= scr[pk] - amps[i] / 2)[0]
+            if len(below):
+                rec[i] = (below[0] + 1) / fs
+    return amps, rise, rec
+
+
 def eda_components(raw, fs):
     """Core EDA steps shared by the app and the benchmark.
 
@@ -229,12 +275,11 @@ def eda_components(raw, fs):
 
     scl, scr, info, method = decompose_eda(cleaned, fs)
     all_peaks = np.asarray(info.get('SCR_Peaks', []), dtype=float)
-    all_amps  = _info_array(info, 'SCR_Amplitude', len(all_peaks))
-    all_rise  = _info_array(info, 'SCR_RiseTime', len(all_peaks))
-    all_rec   = _info_array(info, 'SCR_RecoveryTime', len(all_peaks))
-    keep = ~np.isnan(all_peaks) & (np.nan_to_num(all_amps) >= SCR_MIN_AMPLITUDE)
+    all_peaks = all_peaks[~np.isnan(all_peaks)].astype(int)
+    all_amps, all_rise, all_rec = scr_trough_to_peak(scr, all_peaks, fs)
+    keep = np.nan_to_num(all_amps) >= SCR_MIN_AMPLITUDE
     c.update({'scl': scl, 'scr': scr, 'method': method,
-              'peak_idx': all_peaks[keep].astype(int), 'peak_amps': all_amps[keep],
+              'peak_idx': all_peaks[keep], 'peak_amps': all_amps[keep],
               'rise': all_rise[keep], 'recovery': all_rec[keep],
               'neg_pct': float(np.mean(scl < 0) * 100)})
     return c

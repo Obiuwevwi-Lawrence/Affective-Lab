@@ -10,7 +10,7 @@ There is also a command-line batch runner for processing many CSV files at once.
 
 ## Features
 
-- **EDA:** tonic/phasic decomposition with cvxEDA (Greco et al., 2016), skin conductance level (SCL), skin conductance responses (SCRs, minimum amplitude 0.01 µS), SCR amplitude, rise and recovery time, inter-peak intervals, area under the curve, time-windowed averages.
+- **EDA:** tonic/phasic decomposition with cvxEDA (Greco et al., 2016), skin conductance level (SCL), skin conductance responses (SCRs, minimum amplitude 0.01 µS), SCR amplitude, rise and recovery time (measured from the nearest preceding trough of the phasic signal; a rise with no trough within 5 s is left out rather than stretched), inter-peak intervals, area under the curve, time-windowed averages.
 - **HRV**, computed with NeuroKit2 from measured beat intervals (an IBI/RR column):
   - time domain: SDNN, RMSSD, pNN50
   - frequency domain: LF, HF (ms²), LF/HF, power spectral density
