@@ -40,6 +40,8 @@ server.js              Express server: upload, analysis and chat endpoints
 public/index.html      Front end (single page)
 python/analyze.py      Signal processing and feature extraction
 python/run_analysis.py Batch runner for CSV files
+lib/columnMapping.js   Column-type detection (name rules and Claude)
+benchmark/             Agreement and column-mapping benchmarks
 sample_data.csv        Small example dataset (time, eda, hr, spo2)
 WESAD/                 Example EDA and HR recordings in Empatica E4 format
 paper/                 Paper draft (LaTeX), figures and exported reports
@@ -128,6 +130,10 @@ python python/run_analysis.py --all --summary
 ```
 
 Each run writes `metrics.json`, `metrics.csv` and `summary.txt` to `results/<run_id>/`. With `--summary`, it also writes `results/batch_summary.csv`.
+
+## Benchmarks
+
+`benchmark/` holds two scripts that measure how far the outputs can be trusted. They compare the EDA and HRV results with NeuroKit2, BioSPPy and hrv-analysis, and score the column-type detection. See [benchmark/README.md](benchmark/README.md).
 
 ## License
 

@@ -189,65 +189,79 @@ def _info_array(info, key, n_peaks):
     return arr if len(arr) == n_peaks else np.full(n_peaks, np.nan)
 
 
+def eda_components(raw, fs):
+    """Core EDA steps shared by the app and the benchmark.
+
+    Cleans the signal, decides what the sampling rate supports, decomposes
+    it and keeps SCRs above the minimum amplitude. Rise and recovery times
+    are aligned with peak_idx and may contain NaN.
+    """
+    raw    = clean_signal(np.asarray(raw, dtype=float))
+    raw_nn = raw - raw.min() if raw.min() < 0 else raw
+    cleaned = preprocess_eda(raw_nn, fs)
+
+    if fs < EDA_MIN_FS_PHASIC:
+        validity = 'tonic_only'
+        note = (f'Sampling rate {fs:.4g} Hz is below {EDA_MIN_FS_PHASIC:g} Hz. '
+                'SCRs last a few seconds and cannot be resolved, so phasic '
+                'and SCR metrics are not computed. Only the slow tonic '
+                'level (SCL) is reported.')
+    elif fs < EDA_FULL_FS:
+        validity = 'limited'
+        note = (f'Sampling rate {fs:.4g} Hz is below {EDA_FULL_FS:g} Hz. '
+                'SCR counts are usable but rise and recovery times are '
+                'imprecise.')
+    else:
+        validity, note = 'full', None
+
+    empty = np.array([])
+    c = {'raw_nn': raw_nn, 'cleaned': cleaned, 'validity': validity, 'note': note,
+         'scl': cleaned, 'scr': None, 'method': 'none (tonic only)',
+         'peak_idx': np.array([], dtype=int), 'peak_amps': empty,
+         'rise': empty, 'recovery': empty, 'neg_pct': 0.0}
+    if validity == 'tonic_only':
+        # At this resolution the recorded signal is itself the tonic level
+        return c
+
+    scl, scr, info, method = decompose_eda(cleaned, fs)
+    all_peaks = np.asarray(info.get('SCR_Peaks', []), dtype=float)
+    all_amps  = _info_array(info, 'SCR_Amplitude', len(all_peaks))
+    all_rise  = _info_array(info, 'SCR_RiseTime', len(all_peaks))
+    all_rec   = _info_array(info, 'SCR_RecoveryTime', len(all_peaks))
+    keep = ~np.isnan(all_peaks) & (np.nan_to_num(all_amps) >= SCR_MIN_AMPLITUDE)
+    c.update({'scl': scl, 'scr': scr, 'method': method,
+              'peak_idx': all_peaks[keep].astype(int), 'peak_amps': all_amps[keep],
+              'rise': all_rise[keep], 'recovery': all_rec[keep],
+              'neg_pct': float(np.mean(scl < 0) * 100)})
+    return c
+
+
 def analyze_eda(df, col, fs):
     metrics, plots = {}, {}
     try:
-        raw        = clean_signal(pd.to_numeric(df[col], errors='coerce').values)
-        raw_nn     = raw - raw.min() if raw.min() < 0 else raw
+        c          = eda_components(pd.to_numeric(df[col], errors='coerce').values, fs)
+        raw_nn, cleaned, scl, scr = c['raw_nn'], c['cleaned'], c['scl'], c['scr']
         interval_s = 1.0 / fs if fs > 0 else 1.0
-        cleaned    = preprocess_eda(raw_nn, fs)
         n          = len(cleaned)
         t_s        = [round(i * interval_s, 4) for i in range(n)]
         dur_min    = max(n * interval_s / 60.0, 1e-6)
 
-        # ── how much can this sampling rate support? ─────────────────────────
-        if fs < EDA_MIN_FS_PHASIC:
-            validity = 'tonic_only'
-            note = (f'Sampling rate {fs:.4g} Hz is below {EDA_MIN_FS_PHASIC:g} Hz. '
-                    'SCRs last a few seconds and cannot be resolved, so phasic '
-                    'and SCR metrics are not computed. Only the slow tonic '
-                    'level (SCL) is reported.')
-        elif fs < EDA_FULL_FS:
-            validity = 'limited'
-            note = (f'Sampling rate {fs:.4g} Hz is below {EDA_FULL_FS:g} Hz. '
-                    'SCR counts are usable but rise and recovery times are '
-                    'imprecise.')
-        else:
-            validity, note = 'full', None
+        validity = c['validity']
         metrics['eda_validity'] = validity
-        if note:
-            metrics['eda_validity_note'] = note
-
+        if c['note']:
+            metrics['eda_validity_note'] = c['note']
+        metrics['eda_decomposition_method'] = c['method']
         has_phasic = validity != 'tonic_only'
-        if has_phasic:
-            scl, scr, info, method = decompose_eda(cleaned, fs)
-            metrics['eda_decomposition_method'] = method
-            all_peaks = np.asarray(info.get('SCR_Peaks', []), dtype=float)
-            all_amps  = _info_array(info, 'SCR_Amplitude', len(all_peaks))
-            all_rise  = _info_array(info, 'SCR_RiseTime', len(all_peaks))
-            all_rec   = _info_array(info, 'SCR_RecoveryTime', len(all_peaks))
-            # Keep only peaks above the minimum SCR amplitude
-            keep      = ~np.isnan(all_peaks) & (np.nan_to_num(all_amps) >= SCR_MIN_AMPLITUDE)
-            peak_idx  = all_peaks[keep].astype(int)
-            peak_amps = all_amps[keep]
-            rise_times     = all_rise[keep]
-            recovery_times = all_rec[keep]
-            rise_times     = rise_times[~np.isnan(rise_times)]
-            recovery_times = recovery_times[~np.isnan(recovery_times)]
-            neg_pct = float(np.mean(scl < 0) * 100)
-            if neg_pct > 0:
-                metrics['eda_quality_note'] = (
-                    f'The tonic estimate is negative for {neg_pct:.1f}% of samples, '
-                    'which is physically impossible. This usually comes from '
-                    'motion artefacts (sudden spikes) in the raw signal; inspect '
-                    'the raw EDA plot before relying on SCL and SCR values.')
-        else:
-            # At this resolution the recorded signal is itself the tonic level
-            scl = cleaned
-            scr = None
-            metrics['eda_decomposition_method'] = 'none (tonic only)'
-            peak_idx = np.array([], dtype=int)
-            peak_amps = rise_times = recovery_times = np.array([])
+
+        peak_idx, peak_amps = c['peak_idx'], c['peak_amps']
+        rise_times     = c['rise'][~np.isnan(c['rise'])]
+        recovery_times = c['recovery'][~np.isnan(c['recovery'])]
+        if c['neg_pct'] > 0:
+            metrics['eda_quality_note'] = (
+                f"The tonic estimate is negative for {c['neg_pct']:.1f}% of samples, "
+                'which is physically impossible. This usually comes from '
+                'motion artefacts (sudden spikes) in the raw signal; inspect '
+                'the raw EDA plot before relying on SCL and SCR values.')
 
         # ── tonic / overall metrics (valid at any rate) ───────────────────────
         metrics.update({
@@ -575,47 +589,55 @@ def clean_ibi(values):
     return ibi, n_in - len(ibi)
 
 
+def hrv_from_ibi(ibi):
+    """Core HRV metrics from cleaned intervals in ms (NeuroKit2 hrv()).
+
+    Shared by the app and the benchmark.
+    """
+    ibi = np.asarray(ibi, dtype=float)
+    peaks = np.concatenate([[0], np.cumsum(ibi)]).round().astype(int)
+    h = nk.hrv(peaks, sampling_rate=1000).iloc[0]
+    # hrv() normalises the spectrum; recompute LF/HF in absolute ms²
+    try:
+        f = nk.hrv_frequency(peaks, sampling_rate=1000, normalize=False).iloc[0]
+        for key in ('HRV_LF', 'HRV_HF', 'HRV_LFHF'):
+            if key in f:
+                h[key] = f[key]
+    except Exception:
+        pass
+
+    def g(key, digits=4):
+        return safe(h[key], digits) if key in h else None
+
+    mean_nn = float(np.mean(ibi))
+    diff = np.diff(ibi)
+    return {
+        'mean_rr_ms':       safe(mean_nn, 4),
+        'mean_hr_from_ibi': safe(60000.0 / mean_nn, 4),
+        'sdnn':             g('HRV_SDNN'),
+        'rmssd':            g('HRV_RMSSD'),
+        'nn50':             int(np.sum(np.abs(diff) > 50)),
+        'pnn50':            g('HRV_pNN50'),
+        'lf_power':         g('HRV_LF', 6),
+        'hf_power':         g('HRV_HF', 6),
+        'lf_hf_ratio':      g('HRV_LFHF'),
+        'poincare_sd1':     g('HRV_SD1'),
+        'poincare_sd2':     g('HRV_SD2'),
+        'sample_entropy':   g('HRV_SampEn', 6),
+        'dfa_alpha':        g('HRV_DFA_alpha1'),
+    }
+
+
 def analyze_ibi(df, col):
-    """HRV from measured intervals, computed with NeuroKit2's hrv()."""
+    """HRV from measured intervals."""
     metrics, plots = {}, {}
     try:
         ibi, removed = clean_ibi(df[col].values)
         if len(ibi) < 30:
             return {'ibi_error': f'Only {len(ibi)} usable intervals; need at least 30.'}, {}
-        peaks = np.concatenate([[0], np.cumsum(ibi)]).round().astype(int)
-        h = nk.hrv(peaks, sampling_rate=1000).iloc[0]
-        # hrv() normalises the spectrum; recompute LF/HF in absolute ms²
-        try:
-            f = nk.hrv_frequency(peaks, sampling_rate=1000, normalize=False).iloc[0]
-            for key in ('HRV_LF', 'HRV_HF', 'HRV_LFHF'):
-                if key in f:
-                    h[key] = f[key]
-        except Exception:
-            pass
-
-        def g(key, digits=4):
-            return safe(h[key], digits) if key in h else None
-
-        mean_nn = float(np.mean(ibi))
-        diff = np.diff(ibi)
-        metrics.update({
-            'hrv_source':       'ibi',
-            'ibi_count':        int(len(ibi)),
-            'ibi_removed':      int(removed),
-            'mean_rr_ms':       safe(mean_nn, 4),
-            'mean_hr_from_ibi': safe(60000.0 / mean_nn, 4),
-            'sdnn':             g('HRV_SDNN'),
-            'rmssd':            g('HRV_RMSSD'),
-            'nn50':             int(np.sum(np.abs(diff) > 50)),
-            'pnn50':            g('HRV_pNN50'),
-            'lf_power':         g('HRV_LF', 6),
-            'hf_power':         g('HRV_HF', 6),
-            'lf_hf_ratio':      g('HRV_LFHF'),
-            'poincare_sd1':     g('HRV_SD1'),
-            'poincare_sd2':     g('HRV_SD2'),
-            'sample_entropy':   g('HRV_SampEn', 6),
-            'dfa_alpha':        g('HRV_DFA_alpha1'),
-        })
+        metrics.update({'hrv_source': 'ibi', 'ibi_count': int(len(ibi)),
+                        'ibi_removed': int(removed)})
+        metrics.update(hrv_from_ibi(ibi))
         if metrics['sdnn'] and metrics['poincare_sd2']:
             metrics['poincare_ratio'] = safe(metrics['poincare_sd1'] / max(metrics['poincare_sd2'], 1e-9), 4)
         if metrics['rmssd'] is not None:

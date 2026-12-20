@@ -1,0 +1,1082 @@
+{
+ "description": "Hand-made CSV header cases with the correct signal type for every column. Sample values are synthetic. Names are styled after common devices and datasets, not copied from them. Add real files with --csv-dir to extend.",
+ "cases": [
+  {
+   "name": "generic_lowercase",
+   "note": "plain names",
+   "headers": [
+    "time",
+    "eda",
+    "hr",
+    "spo2"
+   ],
+   "rows": [
+    {
+     "time": 62.51,
+     "eda": 7.2031,
+     "hr": 83.7,
+     "spo2": 99
+    },
+    {
+     "time": 62.76,
+     "eda": 7.1907,
+     "hr": 83.4,
+     "spo2": 97
+    },
+    {
+     "time": 63.01,
+     "eda": 7.1995,
+     "hr": 85.6,
+     "spo2": 97
+    },
+    {
+     "time": 63.26,
+     "eda": 7.1887,
+     "hr": 85.4,
+     "spo2": 97
+    },
+    {
+     "time": 63.51,
+     "eda": 7.2097,
+     "hr": 84.8,
+     "spo2": 97
+    }
+   ],
+   "truth": {
+    "time": "time",
+    "eda": "eda",
+    "hr": "hr",
+    "spo2": "spo2"
+   }
+  },
+  {
+   "name": "ohiot1dm_style",
+   "note": "Basis watch export with glucose (like the 10-day dataset)",
+   "headers": [
+    "timestamp",
+    "glucose_level",
+    "basis_gsr",
+    "basis_heart_rate",
+    "label"
+   ],
+   "rows": [
+    {
+     "timestamp": "2022-01-14 00:00:00",
+     "glucose_level": 249.2,
+     "basis_gsr": 1.5083,
+     "basis_heart_rate": 87.4,
+     "label": "stress"
+    },
+    {
+     "timestamp": "2022-01-14 00:05:00",
+     "glucose_level": 214.8,
+     "basis_gsr": 1.5391,
+     "basis_heart_rate": 87.7,
+     "label": "stress"
+    },
+    {
+     "timestamp": "2022-01-14 00:10:00",
+     "glucose_level": 185.8,
+     "basis_gsr": 1.5368,
+     "basis_heart_rate": 84.5,
+     "label": "stress"
+    },
+    {
+     "timestamp": "2022-01-14 00:15:00",
+     "glucose_level": 248.1,
+     "basis_gsr": 1.5299,
+     "basis_heart_rate": 86.6,
+     "label": "stress"
+    },
+    {
+     "timestamp": "2022-01-14 00:20:00",
+     "glucose_level": 116.6,
+     "basis_gsr": 1.4833,
+     "basis_heart_rate": 85.6,
+     "label": "stress"
+    }
+   ],
+   "truth": {
+    "timestamp": "time",
+    "glucose_level": "unknown",
+    "basis_gsr": "eda",
+    "basis_heart_rate": "hr",
+    "label": "label"
+   }
+  },
+  {
+   "name": "units_in_names",
+   "note": "units in parentheses",
+   "headers": [
+    "Time (s)",
+    "EDA (uS)",
+    "Heart Rate (bpm)",
+    "Skin Temp (C)"
+   ],
+   "rows": [
+    {
+     "Time (s)": 69.2,
+     "EDA (uS)": 1.8285,
+     "Heart Rate (bpm)": 86.5,
+     "Skin Temp (C)": 32.63
+    },
+    {
+     "Time (s)": 69.45,
+     "EDA (uS)": 1.844,
+     "Heart Rate (bpm)": 84.0,
+     "Skin Temp (C)": 32.59
+    },
+    {
+     "Time (s)": 69.7,
+     "EDA (uS)": 1.8624,
+     "Heart Rate (bpm)": 86.6,
+     "Skin Temp (C)": 32.72
+    },
+    {
+     "Time (s)": 69.95,
+     "EDA (uS)": 1.833,
+     "Heart Rate (bpm)": 89.1,
+     "Skin Temp (C)": 32.66
+    },
+    {
+     "Time (s)": 70.2,
+     "EDA (uS)": 1.8424,
+     "Heart Rate (bpm)": 83.3,
+     "Skin Temp (C)": 32.56
+    }
+   ],
+   "truth": {
+    "Time (s)": "time",
+    "EDA (uS)": "eda",
+    "Heart Rate (bpm)": "hr",
+    "Skin Temp (C)": "temp"
+   }
+  },
+  {
+   "name": "shimmer_style",
+   "note": "Shimmer-style long names",
+   "headers": [
+    "Shimmer_8665_Timestamp_Unix_CAL",
+    "Shimmer_8665_GSR_Skin_Conductance_CAL",
+    "Shimmer_8665_GSR_Skin_Resistance_CAL",
+    "Shimmer_8665_Accel_LN_X_CAL",
+    "Shimmer_8665_PPG_A13_CAL"
+   ],
+   "rows": [
+    {
+     "Shimmer_8665_Timestamp_Unix_CAL": 38763,
+     "Shimmer_8665_GSR_Skin_Conductance_CAL": 2.7836,
+     "Shimmer_8665_GSR_Skin_Resistance_CAL": 624.1,
+     "Shimmer_8665_Accel_LN_X_CAL": -58,
+     "Shimmer_8665_PPG_A13_CAL": -52.94
+    },
+    {
+     "Shimmer_8665_Timestamp_Unix_CAL": 39013,
+     "Shimmer_8665_GSR_Skin_Conductance_CAL": 2.801,
+     "Shimmer_8665_GSR_Skin_Resistance_CAL": 622.1,
+     "Shimmer_8665_Accel_LN_X_CAL": -13,
+     "Shimmer_8665_PPG_A13_CAL": -31.79
+    },
+    {
+     "Shimmer_8665_Timestamp_Unix_CAL": 39263,
+     "Shimmer_8665_GSR_Skin_Conductance_CAL": 2.786,
+     "Shimmer_8665_GSR_Skin_Resistance_CAL": 623.9,
+     "Shimmer_8665_Accel_LN_X_CAL": 41,
+     "Shimmer_8665_PPG_A13_CAL": 25.88
+    },
+    {
+     "Shimmer_8665_Timestamp_Unix_CAL": 39513,
+     "Shimmer_8665_GSR_Skin_Conductance_CAL": 2.8007,
+     "Shimmer_8665_GSR_Skin_Resistance_CAL": 620.0,
+     "Shimmer_8665_Accel_LN_X_CAL": -52,
+     "Shimmer_8665_PPG_A13_CAL": -79.7
+    },
+    {
+     "Shimmer_8665_Timestamp_Unix_CAL": 39763,
+     "Shimmer_8665_GSR_Skin_Conductance_CAL": 2.8162,
+     "Shimmer_8665_GSR_Skin_Resistance_CAL": 621.8,
+     "Shimmer_8665_Accel_LN_X_CAL": -13,
+     "Shimmer_8665_PPG_A13_CAL": -18.53
+    }
+   ],
+   "truth": {
+    "Shimmer_8665_Timestamp_Unix_CAL": "time",
+    "Shimmer_8665_GSR_Skin_Conductance_CAL": "eda",
+    "Shimmer_8665_GSR_Skin_Resistance_CAL": "eda",
+    "Shimmer_8665_Accel_LN_X_CAL": "accel",
+    "Shimmer_8665_PPG_A13_CAL": "unknown"
+   }
+  },
+  {
+   "name": "e4_merged",
+   "note": "Empatica-like signals merged into one table",
+   "headers": [
+    "timestamp",
+    "EDA",
+    "BVP",
+    "HR",
+    "IBI",
+    "TEMP",
+    "ACC_X",
+    "ACC_Y",
+    "ACC_Z"
+   ],
+   "rows": [
+    {
+     "timestamp": 1495437325,
+     "EDA": 1.3386,
+     "BVP": 60.94,
+     "HR": 77.0,
+     "IBI": 0.9191,
+     "TEMP": 31.01,
+     "ACC_X": 59,
+     "ACC_Y": -9,
+     "ACC_Z": 11
+    },
+    {
+     "timestamp": 1495437326,
+     "EDA": 1.3272,
+     "BVP": -17.12,
+     "HR": 79.2,
+     "IBI": 0.8169,
+     "TEMP": 31.09,
+     "ACC_X": 29,
+     "ACC_Y": 47,
+     "ACC_Z": -29
+    },
+    {
+     "timestamp": 1495437327,
+     "EDA": 1.3069,
+     "BVP": -12.15,
+     "HR": 78.4,
+     "IBI": 0.8369,
+     "TEMP": 30.99,
+     "ACC_X": -10,
+     "ACC_Y": 23,
+     "ACC_Z": 23
+    },
+    {
+     "timestamp": 1495437328,
+     "EDA": 1.3061,
+     "BVP": 14.1,
+     "HR": 81.6,
+     "IBI": 0.7805,
+     "TEMP": 30.97,
+     "ACC_X": -54,
+     "ACC_Y": -20,
+     "ACC_Z": 46
+    },
+    {
+     "timestamp": 1495437329,
+     "EDA": 1.3084,
+     "BVP": -4.83,
+     "HR": 80.6,
+     "IBI": 0.8878,
+     "TEMP": 31.06,
+     "ACC_X": 3,
+     "ACC_Y": -57,
+     "ACC_Z": -19
+    }
+   ],
+   "truth": {
+    "timestamp": "time",
+    "EDA": "eda",
+    "BVP": "unknown",
+    "HR": "hr",
+    "IBI": "ibi",
+    "TEMP": "temp",
+    "ACC_X": "accel",
+    "ACC_Y": "accel",
+    "ACC_Z": "accel"
+   }
+  },
+  {
+   "name": "bare_axes",
+   "note": "accelerometer axes without a prefix",
+   "headers": [
+    "t",
+    "x",
+    "y",
+    "z",
+    "gsr"
+   ],
+   "rows": [
+    {
+     "t": 51.91,
+     "x": 3,
+     "y": -45,
+     "z": 9,
+     "gsr": 3.545
+    },
+    {
+     "t": 52.16,
+     "x": 33,
+     "y": -12,
+     "z": 32,
+     "gsr": 3.5294
+    },
+    {
+     "t": 52.41,
+     "x": 37,
+     "y": 55,
+     "z": 31,
+     "gsr": 3.5273
+    },
+    {
+     "t": 52.66,
+     "x": 52,
+     "y": -25,
+     "z": 39,
+     "gsr": 3.5137
+    },
+    {
+     "t": 52.91,
+     "x": 63,
+     "y": -64,
+     "z": 18,
+     "gsr": 3.5232
+    }
+   ],
+   "truth": {
+    "t": "time",
+    "x": "accel",
+    "y": "accel",
+    "z": "accel",
+    "gsr": "eda"
+   }
+  },
+  {
+   "name": "polar_style",
+   "note": "chest-strap RR export",
+   "headers": [
+    "Phone timestamp",
+    "RR-interval [ms]",
+    "HR [bpm]"
+   ],
+   "rows": [
+    {
+     "Phone timestamp": "2022-01-14 00:00:00",
+     "RR-interval [ms]": 881,
+     "HR [bpm]": 71.9
+    },
+    {
+     "Phone timestamp": "2022-01-14 00:05:00",
+     "RR-interval [ms]": 756,
+     "HR [bpm]": 68.7
+    },
+    {
+     "Phone timestamp": "2022-01-14 00:10:00",
+     "RR-interval [ms]": 749,
+     "HR [bpm]": 71.9
+    },
+    {
+     "Phone timestamp": "2022-01-14 00:15:00",
+     "RR-interval [ms]": 790,
+     "HR [bpm]": 70.6
+    },
+    {
+     "Phone timestamp": "2022-01-14 00:20:00",
+     "RR-interval [ms]": 744,
+     "HR [bpm]": 67.3
+    }
+   ],
+   "truth": {
+    "Phone timestamp": "time",
+    "RR-interval [ms]": "ibi",
+    "HR [bpm]": "hr"
+   }
+  },
+  {
+   "name": "rr_short",
+   "note": "RR column named RR",
+   "headers": [
+    "sample",
+    "RR",
+    "condition"
+   ],
+   "rows": [
+    {
+     "sample": 136,
+     "RR": 811,
+     "condition": "amusement"
+    },
+    {
+     "sample": 137,
+     "RR": 945,
+     "condition": "amusement"
+    },
+    {
+     "sample": 138,
+     "RR": 828,
+     "condition": "amusement"
+    },
+    {
+     "sample": 139,
+     "RR": 830,
+     "condition": "amusement"
+    },
+    {
+     "sample": 140,
+     "RR": 924,
+     "condition": "amusement"
+    }
+   ],
+   "truth": {
+    "sample": "time",
+    "RR": "ibi",
+    "condition": "label"
+   }
+  },
+  {
+   "name": "nn_intervals",
+   "note": "NN interval naming",
+   "headers": [
+    "time_ms",
+    "nn_ms"
+   ],
+   "rows": [
+    {
+     "time_ms": 58065,
+     "nn_ms": 806
+    },
+    {
+     "time_ms": 58315,
+     "nn_ms": 919
+    },
+    {
+     "time_ms": 58565,
+     "nn_ms": 802
+    },
+    {
+     "time_ms": 58815,
+     "nn_ms": 930
+    },
+    {
+     "time_ms": 59065,
+     "nn_ms": 717
+    }
+   ],
+   "truth": {
+    "time_ms": "time",
+    "nn_ms": "ibi"
+   }
+  },
+  {
+   "name": "skin_conductance_words",
+   "note": "EDA written out",
+   "headers": [
+    "Seconds",
+    "Skin Conductance Level",
+    "Pulse Rate",
+    "Respiration"
+   ],
+   "rows": [
+    {
+     "Seconds": 43.0,
+     "Skin Conductance Level": 4.3196,
+     "Pulse Rate": 81.8,
+     "Respiration": 1.654
+    },
+    {
+     "Seconds": 43.25,
+     "Skin Conductance Level": 4.3005,
+     "Pulse Rate": 78.1,
+     "Respiration": -0.671
+    },
+    {
+     "Seconds": 43.5,
+     "Skin Conductance Level": 4.2864,
+     "Pulse Rate": 78.3,
+     "Respiration": -1.054
+    },
+    {
+     "Seconds": 43.75,
+     "Skin Conductance Level": 4.2937,
+     "Pulse Rate": 76.1,
+     "Respiration": 0.337
+    },
+    {
+     "Seconds": 44.0,
+     "Skin Conductance Level": 4.2891,
+     "Pulse Rate": 77.3,
+     "Respiration": 1.407
+    }
+   ],
+   "truth": {
+    "Seconds": "time",
+    "Skin Conductance Level": "eda",
+    "Pulse Rate": "hr",
+    "Respiration": "resp"
+   }
+  },
+  {
+   "name": "electrodermal",
+   "note": "EDA as electrodermal activity",
+   "headers": [
+    "epoch",
+    "electrodermal_activity",
+    "heart_rate"
+   ],
+   "rows": [
+    {
+     "epoch": 1495437325,
+     "electrodermal_activity": 4.8749,
+     "heart_rate": 77.6
+    },
+    {
+     "epoch": 1495437326,
+     "electrodermal_activity": 4.8664,
+     "heart_rate": 80.0
+    },
+    {
+     "epoch": 1495437327,
+     "electrodermal_activity": 4.8439,
+     "heart_rate": 78.0
+    },
+    {
+     "epoch": 1495437328,
+     "electrodermal_activity": 4.8938,
+     "heart_rate": 78.8
+    },
+    {
+     "epoch": 1495437329,
+     "electrodermal_activity": 4.8786,
+     "heart_rate": 76.8
+    }
+   ],
+   "truth": {
+    "epoch": "time",
+    "electrodermal_activity": "eda",
+    "heart_rate": "hr"
+   }
+  },
+  {
+   "name": "german",
+   "note": "German column names",
+   "headers": [
+    "Zeit",
+    "Hautleitwert",
+    "Herzfrequenz",
+    "Temperatur"
+   ],
+   "rows": [
+    {
+     "Zeit": 73.0,
+     "Hautleitwert": 1.1615,
+     "Herzfrequenz": 60.8,
+     "Temperatur": 32.67
+    },
+    {
+     "Zeit": 73.25,
+     "Hautleitwert": 1.1775,
+     "Herzfrequenz": 61.1,
+     "Temperatur": 32.63
+    },
+    {
+     "Zeit": 73.5,
+     "Hautleitwert": 1.171,
+     "Herzfrequenz": 61.4,
+     "Temperatur": 32.75
+    },
+    {
+     "Zeit": 73.75,
+     "Hautleitwert": 1.1629,
+     "Herzfrequenz": 63.8,
+     "Temperatur": 32.75
+    },
+    {
+     "Zeit": 74.0,
+     "Hautleitwert": 1.1615,
+     "Herzfrequenz": 62.8,
+     "Temperatur": 32.69
+    }
+   ],
+   "truth": {
+    "Zeit": "time",
+    "Hautleitwert": "eda",
+    "Herzfrequenz": "hr",
+    "Temperatur": "temp"
+   }
+  },
+  {
+   "name": "spanish",
+   "note": "Spanish column names",
+   "headers": [
+    "tiempo",
+    "conductancia_piel",
+    "frecuencia_cardiaca"
+   ],
+   "rows": [
+    {
+     "tiempo": 31.06,
+     "conductancia_piel": 7.5419,
+     "frecuencia_cardiaca": 78.2
+    },
+    {
+     "tiempo": 31.31,
+     "conductancia_piel": 7.5437,
+     "frecuencia_cardiaca": 79.0
+    },
+    {
+     "tiempo": 31.56,
+     "conductancia_piel": 7.5161,
+     "frecuencia_cardiaca": 81.0
+    },
+    {
+     "tiempo": 31.81,
+     "conductancia_piel": 7.5555,
+     "frecuencia_cardiaca": 80.2
+    },
+    {
+     "tiempo": 32.06,
+     "conductancia_piel": 7.5003,
+     "frecuencia_cardiaca": 74.9
+    }
+   ],
+   "truth": {
+    "tiempo": "time",
+    "conductancia_piel": "eda",
+    "frecuencia_cardiaca": "hr"
+   }
+  },
+  {
+   "name": "lab_biopac_style",
+   "note": "lab amplifier channels",
+   "headers": [
+    "min",
+    "CH1 EDA100C",
+    "CH2 ECG100C",
+    "CH3 RSP100C",
+    "CH4 EMG100C"
+   ],
+   "rows": [
+    {
+     "min": 33.87,
+     "CH1 EDA100C": 2.7283,
+     "CH2 ECG100C": 0.078,
+     "CH3 RSP100C": -1.513,
+     "CH4 EMG100C": -0.0031
+    },
+    {
+     "min": 34.12,
+     "CH1 EDA100C": 2.7484,
+     "CH2 ECG100C": 0.013,
+     "CH3 RSP100C": -0.167,
+     "CH4 EMG100C": 0.0203
+    },
+    {
+     "min": 34.37,
+     "CH1 EDA100C": 2.7654,
+     "CH2 ECG100C": -0.074,
+     "CH3 RSP100C": -0.972,
+     "CH4 EMG100C": -0.0495
+    },
+    {
+     "min": 34.62,
+     "CH1 EDA100C": 2.7157,
+     "CH2 ECG100C": 0.012,
+     "CH3 RSP100C": -1.643,
+     "CH4 EMG100C": -0.0329
+    },
+    {
+     "min": 34.87,
+     "CH1 EDA100C": 2.7064,
+     "CH2 ECG100C": -0.258,
+     "CH3 RSP100C": 0.506,
+     "CH4 EMG100C": -0.05
+    }
+   ],
+   "truth": {
+    "min": "time",
+    "CH1 EDA100C": "eda",
+    "CH2 ECG100C": "unknown",
+    "CH3 RSP100C": "resp",
+    "CH4 EMG100C": "emg"
+   }
+  },
+  {
+   "name": "eeg_channels",
+   "note": "EEG electrodes by position",
+   "headers": [
+    "time",
+    "Fp1",
+    "Fp2",
+    "Cz",
+    "eda"
+   ],
+   "rows": [
+    {
+     "time": 86.73,
+     "Fp1": 3.91,
+     "Fp2": -27.86,
+     "Cz": -9.2,
+     "eda": 6.6948
+    },
+    {
+     "time": 86.98,
+     "Fp1": -15.66,
+     "Fp2": 17.76,
+     "Cz": 14.86,
+     "eda": 6.6512
+    },
+    {
+     "time": 87.23,
+     "Fp1": 7.12,
+     "Fp2": -1.79,
+     "Cz": -1.65,
+     "eda": 6.6814
+    },
+    {
+     "time": 87.48,
+     "Fp1": 6.8,
+     "Fp2": -0.28,
+     "Cz": 1.62,
+     "eda": 6.6559
+    },
+    {
+     "time": 87.73,
+     "Fp1": 40.5,
+     "Fp2": -29.0,
+     "Cz": -5.81,
+     "eda": 6.6302
+    }
+   ],
+   "truth": {
+    "time": "time",
+    "Fp1": "eeg",
+    "Fp2": "eeg",
+    "Cz": "eeg",
+    "eda": "eda"
+   }
+  },
+  {
+   "name": "ids_and_index",
+   "note": "index and participant columns to ignore",
+   "headers": [
+    "Unnamed: 0",
+    "participant_id",
+    "session",
+    "timestamp",
+    "GSR"
+   ],
+   "rows": [
+    {
+     "Unnamed: 0": 742,
+     "participant_id": "P34",
+     "session": 1,
+     "timestamp": 1495437325,
+     "GSR": 0.9287
+    },
+    {
+     "Unnamed: 0": 743,
+     "participant_id": "P34",
+     "session": 1,
+     "timestamp": 1495437326,
+     "GSR": 0.9043
+    },
+    {
+     "Unnamed: 0": 744,
+     "participant_id": "P34",
+     "session": 1,
+     "timestamp": 1495437327,
+     "GSR": 0.909
+    },
+    {
+     "Unnamed: 0": 745,
+     "participant_id": "P34",
+     "session": 1,
+     "timestamp": 1495437328,
+     "GSR": 0.9504
+    },
+    {
+     "Unnamed: 0": 746,
+     "participant_id": "P34",
+     "session": 1,
+     "timestamp": 1495437329,
+     "GSR": 0.9309
+    }
+   ],
+   "truth": {
+    "Unnamed: 0": "unknown",
+    "participant_id": "unknown",
+    "session": "label",
+    "timestamp": "time",
+    "GSR": "eda"
+   }
+  },
+  {
+   "name": "self_report",
+   "note": "self-report ratings",
+   "headers": [
+    "time",
+    "eda",
+    "valence_rating",
+    "arousal_rating"
+   ],
+   "rows": [
+    {
+     "time": 13.11,
+     "eda": 1.3265,
+     "valence_rating": 7,
+     "arousal_rating": 8
+    },
+    {
+     "time": 13.36,
+     "eda": 1.3418,
+     "valence_rating": 7,
+     "arousal_rating": 8
+    },
+    {
+     "time": 13.61,
+     "eda": 1.3367,
+     "valence_rating": 7,
+     "arousal_rating": 8
+    },
+    {
+     "time": 13.86,
+     "eda": 1.33,
+     "valence_rating": 7,
+     "arousal_rating": 8
+    },
+    {
+     "time": 14.11,
+     "eda": 1.3048,
+     "valence_rating": 7,
+     "arousal_rating": 8
+    }
+   ],
+   "truth": {
+    "time": "time",
+    "eda": "eda",
+    "valence_rating": "label",
+    "arousal_rating": "label"
+   }
+  },
+  {
+   "name": "fitness_tracker",
+   "note": "consumer tracker export",
+   "headers": [
+    "dateTime",
+    "bpm",
+    "steps",
+    "spo2_percent"
+   ],
+   "rows": [
+    {
+     "dateTime": "2022-01-14 00:00:00",
+     "bpm": 80.8,
+     "steps": 9,
+     "spo2_percent": 98
+    },
+    {
+     "dateTime": "2022-01-14 00:05:00",
+     "bpm": 76.1,
+     "steps": 1,
+     "spo2_percent": 97
+    },
+    {
+     "dateTime": "2022-01-14 00:10:00",
+     "bpm": 78.3,
+     "steps": 13,
+     "spo2_percent": 99
+    },
+    {
+     "dateTime": "2022-01-14 00:15:00",
+     "bpm": 78.6,
+     "steps": 14,
+     "spo2_percent": 99
+    },
+    {
+     "dateTime": "2022-01-14 00:20:00",
+     "bpm": 75.9,
+     "steps": 1,
+     "spo2_percent": 98
+    }
+   ],
+   "truth": {
+    "dateTime": "time",
+    "bpm": "hr",
+    "steps": "unknown",
+    "spo2_percent": "spo2"
+   }
+  },
+  {
+   "name": "ambiguous_sc",
+   "note": "abbreviation SC",
+   "headers": [
+    "t_s",
+    "SC",
+    "HRbpm"
+   ],
+   "rows": [
+    {
+     "t_s": 37.07,
+     "SC": 0.7932,
+     "HRbpm": 83.1
+    },
+    {
+     "t_s": 37.32,
+     "SC": 0.7961,
+     "HRbpm": 82.4
+    },
+    {
+     "t_s": 37.57,
+     "SC": 0.7729,
+     "HRbpm": 85.5
+    },
+    {
+     "t_s": 37.82,
+     "SC": 0.789,
+     "HRbpm": 81.3
+    },
+    {
+     "t_s": 38.07,
+     "SC": 0.7909,
+     "HRbpm": 81.7
+    }
+   ],
+   "truth": {
+    "t_s": "time",
+    "SC": "eda",
+    "HRbpm": "hr"
+   }
+  },
+  {
+   "name": "oxygen_words",
+   "note": "oxygen saturation written out",
+   "headers": [
+    "time",
+    "oxygen_saturation",
+    "pulse",
+    "wrist_temp"
+   ],
+   "rows": [
+    {
+     "time": 72.1,
+     "oxygen_saturation": 97,
+     "pulse": 83.5,
+     "wrist_temp": 33.19
+    },
+    {
+     "time": 72.35,
+     "oxygen_saturation": 99,
+     "pulse": 83.7,
+     "wrist_temp": 33.16
+    },
+    {
+     "time": 72.6,
+     "oxygen_saturation": 98,
+     "pulse": 82.8,
+     "wrist_temp": 33.13
+    },
+    {
+     "time": 72.85,
+     "oxygen_saturation": 99,
+     "pulse": 82.9,
+     "wrist_temp": 33.13
+    },
+    {
+     "time": 73.1,
+     "oxygen_saturation": 98,
+     "pulse": 83.4,
+     "wrist_temp": 33.24
+    }
+   ],
+   "truth": {
+    "time": "time",
+    "oxygen_saturation": "spo2",
+    "pulse": "hr",
+    "wrist_temp": "temp"
+   }
+  },
+  {
+   "name": "ecg_and_rr",
+   "note": "ECG with derived RR",
+   "headers": [
+    "time",
+    "ecg_mv",
+    "rr_interval_ms"
+   ],
+   "rows": [
+    {
+     "time": 54.24,
+     "ecg_mv": 0.02,
+     "rr_interval_ms": 929
+    },
+    {
+     "time": 54.49,
+     "ecg_mv": -0.104,
+     "rr_interval_ms": 796
+    },
+    {
+     "time": 54.74,
+     "ecg_mv": -0.333,
+     "rr_interval_ms": 734
+    },
+    {
+     "time": 54.99,
+     "ecg_mv": -0.02,
+     "rr_interval_ms": 890
+    },
+    {
+     "time": 55.24,
+     "ecg_mv": 0.262,
+     "rr_interval_ms": 948
+    }
+   ],
+   "truth": {
+    "time": "time",
+    "ecg_mv": "unknown",
+    "rr_interval_ms": "ibi"
+   }
+  },
+  {
+   "name": "mixed_case_emg",
+   "note": "muscle channels",
+   "headers": [
+    "Time",
+    "EMG_trapezius",
+    "EMG_zygomaticus",
+    "Label"
+   ],
+   "rows": [
+    {
+     "Time": 14.8,
+     "EMG_trapezius": -0.0427,
+     "EMG_zygomaticus": -0.0157,
+     "Label": 3
+    },
+    {
+     "Time": 15.05,
+     "EMG_trapezius": 0.0442,
+     "EMG_zygomaticus": -0.0301,
+     "Label": 3
+    },
+    {
+     "Time": 15.3,
+     "EMG_trapezius": -0.0385,
+     "EMG_zygomaticus": 0.0096,
+     "Label": 3
+    },
+    {
+     "Time": 15.55,
+     "EMG_trapezius": 0.0289,
+     "EMG_zygomaticus": -0.0001,
+     "Label": 3
+    },
+    {
+     "Time": 15.8,
+     "EMG_trapezius": 0.0762,
+     "EMG_zygomaticus": -0.0497,
+     "Label": 3
+    }
+   ],
+   "truth": {
+    "Time": "time",
+    "EMG_trapezius": "emg",
+    "EMG_zygomaticus": "emg",
+    "Label": "label"
+   }
+  }
+ ]
+}
