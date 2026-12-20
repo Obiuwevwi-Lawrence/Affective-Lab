@@ -20,6 +20,13 @@ python paper/revised/make_figures.py
 
 ## What changed
 
+### Third revision: gaps in beat data
+
+- **Pipeline (HRV):** RMSSD, pNN50 and SD1 now use only differences between adjacent beats when the file has beat times.
+- **Evaluation:** a new paragraph, "Gaps in beat data", reports the effect. On the benchmark windows it is small (RMSSD 2.7 % lower on 5 min windows). On whole E4 recordings, joining intervals across gaps raised RMSSD for every subject, by a median of 9.6 % and up to 20 % (`benchmark/gap_effect.py`, results in `benchmark/results/wesad_all_e4_gaps/`).
+- **Limitations:** frequency-domain and nonlinear HRV are still computed on segments joined across gaps.
+- **Conclusion:** one sentence on the gap result. The abstract is unchanged (249 words).
+
 ### Second revision: framing for users who do not program
 
 - **Framing:** the paper is now aimed at people who cannot program and cannot pay for software (students, clinicians, new and occasional researchers). The benchmark is presented as the reason they can trust the results.

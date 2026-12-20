@@ -51,6 +51,8 @@ Options:
 - `bland_altman_*.png`: Bland–Altman plots (with `--plots`).
 - `per_subject.md` and `agreement_by_subject.csv` (when there is more than one subject): the same statistics computed within each subject, summarised as median [IQR] across subjects, plus a CCC table per subject. Pooled statistics mix differences between people with differences within a person, which can make agreement look better; report the per-subject figures alongside them. To redo this step for an earlier run: `python benchmark/per_subject.py benchmark/results/<run>`.
 
+`gap_effect.py` measures how gap handling changes RMSSD, pNN50 and SD1 over whole E4 recordings, where gaps are common: adjacent beats only (what the app reports) against intervals joined across gaps. Run `python benchmark/gap_effect.py --data <folder>`; results go to `benchmark/results/wesad_all_e4_gaps/`.
+
 ### WESAD results (wrist E4, 15 subjects)
 
 `benchmark/results/` holds the runs on the WESAD E4 wrist data of all 15 subjects (S2–S17; WESAD has no S1 or S12):

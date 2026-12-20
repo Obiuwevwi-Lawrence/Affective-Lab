@@ -556,6 +556,7 @@ Uploaded CSVs normally carry no stimulus markers, so every SCR
 is treated as non-specific and latency is not computed.
 
 \subsection{Heart Rate and HRV}
+\label{sec:hrv}
 
 HRV is defined on intervals between successive heartbeats, so
 the platform computes it from measured inter-beat intervals
@@ -994,15 +995,6 @@ frequency-domain HRV \cite{task1996heart,shaffer2017overview},
 agreement rises to CCC 0.92 to 0.96. Sample entropy agrees well on
 60~s windows and moderately on the 16 five-minute windows.
 
-In use, the platform computes RMSSD, pNN50 and SD1 from adjacent
-beats only. On these windows, which by design have few gaps, this
-lowered RMSSD by 0.8~ms on average for 60~s windows (CCC 0.994
-with the joined value) and by 1.5~ms (2.7\%) for 5~min windows.
-The effect grows with the number of gaps: on a 20-minute E4
-recording in which detected beats covered 76\% of the time,
-RMSSD fell from 55.6 to 51.1~ms (8\%) once the 36 differences
-spanning gaps were excluded.
-
 The lower block of Table~\ref{tab:hrv} compares HRV computed
 from the device's averaged heart-rate output with HRV from its
 measured beat intervals over the same windows. The two do not
@@ -1011,6 +1003,25 @@ beat-to-beat variation, so RMSSD is underestimated by 98\% and
 pNN50 is always zero. This is why the platform computes HRV from
 measured intervals whenever they are available and labels
 heart-rate-derived values as proxies.
+
+\textbf{Gaps in beat data.} The comparison above joins intervals
+across gaps for both tools, as hrv-analysis requires. In use, the
+platform computes RMSSD, pNN50 and SD1 only from adjacent beats
+(Section~\ref{sec:hrv}). On the benchmark windows, which were
+selected to have at least 80\% beat coverage, this changed little:
+RMSSD fell by 0.8~ms on average for 60~s windows (CCC 0.994 with
+the joined value) and by 1.5~ms (2.7\%) for 5~min windows. A user
+who uploads a whole E4 recording, however, gets every gap in it.
+Over the full recordings of the 15 subjects, detected beats
+covered a median of 38\% of the time, and 8.8\% [IQR 7.5, 10.9] of
+neighbouring intervals were separated by missing or removed
+beats. Joining across these gaps raised RMSSD from a median of
+63.2 to 70.4~ms; for every subject it was higher, by a median of
+9.6\% and by up to 20\% for the subject with the lowest coverage
+(16\%). SD1 showed the same bias, and pNN50 a smaller one
+(median 6\%). For wearable data, where gaps are the norm,
+checking that differences come from adjacent beats therefore
+matters as much as the choice of HRV library.
 
 \subsection{Column Mapping}
 \label{sec:eval_mapping}
@@ -1100,7 +1111,10 @@ five-minute HRV windows were available because of gaps in the
 E4 beat data. Fourth, low sampling rates restrict what can be
 inferred from both EDA and HRV; the platform withholds or
 qualifies affected metrics, but it cannot recover information
-absent from the original signal.
+absent from the original signal. Gaps are handled only for the
+difference-based HRV metrics; frequency-domain and nonlinear
+measures are still computed on segments joined across gaps,
+which the report states.
 
 Fifth, the valence-arousal and stress-oriented views are
 exploratory and should not be treated as validated affect
@@ -1157,7 +1171,9 @@ dataset, its EDA outputs agree with BioSPPy as closely as
 established tools agree with each other (within-subject CCC
 0.97 for SCL and 0.89 for SCR count), its HRV metrics reproduce
 hrv-analysis on identical beat intervals, and its sampling-rate
-rules hold back exactly the metrics on which tools disagree. The
+rules hold back exactly the metrics on which tools disagree. On
+whole wearable recordings, excluding beat differences that span
+gaps prevents an RMSSD overestimate of about 10\%. The
 benchmark is released with the application, so the same checks
 can be repeated on new devices and datasets.
 
