@@ -103,6 +103,21 @@ Sample entropy & 16 & 0.82 & 0.80 & 0.164 & -0.086 [-0.693, 0.521] \\
 \begin{table}[t]
 \centering
 \footnotesize
+\caption{Agreement: HRV gaps: Affective Lab adjacent beats only vs joined across gaps.}
+\begin{tabular}{lrrrrr}
+\toprule
+Metric & $n$ & $\rho$ & CCC & MAE & Bias [95\% LoA] \\
+\midrule
+RMSSD (ms) & 16 & 0.99 & 0.99 & 1.543 & -1.539 [-4.132, 1.054] \\
+pNN50 (\%) & 16 & 0.99 & 1.00 & 0.575 & -0.543 [-1.514, 0.428] \\
+SD1 (ms) & 16 & 0.99 & 0.99 & 1.102 & -1.099 [-2.951, 0.753] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
 \caption{Agreement: HRV approximation: from averaged heart rate vs from measured beat intervals.}
 \begin{tabular}{lrrrrr}
 \toprule

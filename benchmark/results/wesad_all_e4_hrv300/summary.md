@@ -1,6 +1,6 @@
 # Affective Lab benchmark results
 
-Generated 2026-12-20 17:37.
+Generated 2026-12-20 22:18.
 
 ## Data
 
@@ -13,7 +13,8 @@ Generated 2026-12-20 17:37.
 
 - SCR minimum amplitude for every tool: 0.01 µS
 - BioSPPy input resampled to 16 Hz (its fixed 5 Hz low-pass needs a higher rate)
-- HRV tools receive identical beat intervals, cleaned once with the app's filter (300–2000 ms, ±20 % of the local median)
+- HRV tools receive identical beat intervals, cleaned once with the app's filter (300–2000 ms, ±20 % of the local median); this comparison joins intervals across gaps, as the reference tools do
+- The app itself computes RMSSD, pNN50 and SD1 from adjacent beats only; the "HRV gaps" table shows how much that changes them
 - Statistics: Spearman ρ, Lin's CCC, MAE (and as % of the reference mean), Bland–Altman bias with 95 % limits of agreement (test − reference)
 
 ## Software versions
@@ -24,7 +25,7 @@ Generated 2026-12-20 17:37.
 - neurokit2: 0.3.0
 - biosppy: 2.2.4
 - hrv-analysis: 1.0.6
-- affective_lab_commit: c622a31
+- affective_lab_commit: f13daf6
 
 ## EDA: Affective Lab vs NeuroKit2 default
 
@@ -84,6 +85,14 @@ Generated 2026-12-20 17:37.
 | SD1 (ms) | 16 | 1.000 | 1.000 | 0.017 | 0.0 | 0.007 [-0.033, 0.047] |
 | SD2 (ms) | 16 | 1.000 | 1.000 | 0.149 | 0.2 | -0.031 [-0.458, 0.395] |
 | Sample entropy | 16 | 0.821 | 0.797 | 0.164 | 8.7 | -0.086 [-0.693, 0.521] |
+
+## HRV gaps: Affective Lab adjacent beats only vs joined across gaps
+
+| Metric | n | Spearman ρ | CCC | MAE | MAE % | Bias [95 % LoA] |
+|---|---|---|---|---|---|---|
+| RMSSD (ms) | 16 | 0.994 | 0.992 | 1.543 | 2.7 | -1.539 [-4.132, 1.054] |
+| pNN50 (%) | 16 | 0.994 | 0.999 | 0.575 | 2.0 | -0.543 [-1.514, 0.428] |
+| SD1 (ms) | 16 | 0.994 | 0.992 | 1.102 | 2.7 | -1.099 [-2.951, 0.753] |
 
 ## HRV approximation: from averaged heart rate vs from measured beat intervals
 

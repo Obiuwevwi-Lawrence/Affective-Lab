@@ -63,6 +63,14 @@ CCC within one subject can be low even when tools agree well, if that subject's 
 | SD2 (ms) | 12 | 1.00 [1.00, 1.00] | 1.00 [1.00, 1.00] | 0.66 [0.62, 0.77] |
 | Sample entropy | 11 | 0.95 [0.90, 1.00] | 0.99 [0.92, 1.00] | 1.70 [0.69, 4.44] |
 
+## HRV gaps: Affective Lab adjacent beats only vs joined across gaps
+
+| Metric | Subjects | Spearman ρ | CCC | MAE % |
+|---|---|---|---|---|
+| RMSSD (ms) | 12 | 0.99 [0.96, 1.00] | 0.99 [0.97, 1.00] | 1.78 [1.03, 2.84] |
+| pNN50 (%) | 12 | 0.99 [0.98, 1.00] | 0.99 [0.99, 1.00] | 2.08 [1.59, 2.47] |
+| SD1 (ms) | 12 | 0.98 [0.96, 0.99] | 0.99 [0.96, 1.00] | 1.81 [1.06, 2.91] |
+
 ## HRV approximation: from averaged heart rate vs from measured beat intervals
 
 | Metric | Subjects | Spearman ρ | CCC | MAE % |
@@ -190,6 +198,23 @@ CCC within one subject can be low even when tools agree well, if that subject's 
 | S7_E4_Data | 1.00 | 1.00 | 1.00 | 0.53 | 0.92 | 0.32 | 1.00 | 1.00 | 0.89 |
 | S8_E4_Data | 1.00 | 1.00 | 1.00 | 0.62 | 0.92 | 0.33 | 1.00 | 1.00 | – |
 | S9_E4_Data | 1.00 | 1.00 | 1.00 | 0.67 | 0.78 | 0.16 | 1.00 | 1.00 | 0.75 |
+
+### HRV gaps: Affective Lab adjacent beats only vs joined across gaps
+
+| Subject | RMSSD (ms) | pNN50 (%) | SD1 (ms) |
+|---|---|---|---|
+| S10_E4_Data | 0.98 | 1.00 | 0.98 |
+| S11_E4_Data | 0.96 | 0.99 | 0.96 |
+| S13_E4_Data | 0.99 | 0.99 | 0.99 |
+| S14_E4_Data | 1.00 | 1.00 | 1.00 |
+| S15_E4_Data | 1.00 | 1.00 | 1.00 |
+| S16_E4_Data | 1.00 | 0.99 | 1.00 |
+| S2_E4_Data | 0.97 | 1.00 | 0.97 |
+| S4_E4_Data | 1.00 | 1.00 | 1.00 |
+| S6_E4_Data | 0.96 | 0.99 | 0.96 |
+| S7_E4_Data | 0.97 | 1.00 | 0.97 |
+| S8_E4_Data | 0.94 | 0.99 | 0.94 |
+| S9_E4_Data | 0.99 | 0.99 | 0.99 |
 
 ### HRV approximation: from averaged heart rate vs from measured beat intervals
 

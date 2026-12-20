@@ -618,30 +618,87 @@ def analyze_hr(df, col, fs):
 IBI_MIN_MS, IBI_MAX_MS = 300.0, 2000.0   # 30–200 BPM
 
 
-def clean_ibi(values):
+def clean_ibi(values, times=None):
     """Return artefact-filtered intervals in ms, plus the number removed.
 
     Accepts seconds or milliseconds (decided from the median). Removes
     intervals outside 300–2000 ms and those differing by more than 20 %
     from the local median of their neighbours, a common ectopic-beat rule.
+    If beat times are given, returns (ibi, removed, times) with the times of
+    the intervals that were kept.
     """
-    ibi = pd.to_numeric(pd.Series(values), errors='coerce').dropna().values.astype(float)
-    if len(ibi) == 0:
-        return ibi, 0
-    if np.median(ibi) < 3.0:            # given in seconds
-        ibi = ibi * 1000.0
+    ibi = pd.to_numeric(pd.Series(values), errors='coerce').values.astype(float)
+    t = None if times is None else np.asarray(times, dtype=float)
+    keep = ~np.isnan(ibi)
+    if t is not None:
+        keep &= ~np.isnan(t)
+    ibi = ibi[keep]
+    t = None if t is None else t[keep]
     n_in = len(ibi)
-    ibi = ibi[(ibi >= IBI_MIN_MS) & (ibi <= IBI_MAX_MS)]
-    if len(ibi) >= 5:
-        local = pd.Series(ibi).rolling(5, center=True, min_periods=1).median().values
-        ibi = ibi[np.abs(ibi - local) <= 0.2 * local]
-    return ibi, n_in - len(ibi)
+    if n_in:
+        if np.median(ibi) < 3.0:            # given in seconds
+            ibi = ibi * 1000.0
+        ok = (ibi >= IBI_MIN_MS) & (ibi <= IBI_MAX_MS)
+        ibi = ibi[ok]
+        t = None if t is None else t[ok]
+        if len(ibi) >= 5:
+            local = pd.Series(ibi).rolling(5, center=True, min_periods=1).median().values
+            ok = np.abs(ibi - local) <= 0.2 * local
+            ibi = ibi[ok]
+            t = None if t is None else t[ok]
+    if times is None:
+        return ibi, n_in - len(ibi)
+    return ibi, n_in - len(ibi), t
 
 
-def hrv_from_ibi(ibi):
+IBI_GAP_TOL_MS = 50.0   # beat times may be quantised (e.g. 1/64 s)
+
+
+def beat_times_s(series):
+    """Beat times in seconds from a time column, or None if unusable."""
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return (series - series.dropna().iloc[0]).dt.total_seconds().values
+    num = pd.to_numeric(series, errors='coerce')
+    if num.notna().mean() > 0.9:
+        return num.values.astype(float)
+    dt = pd.to_datetime(series, errors='coerce')
+    if dt.notna().mean() > 0.9:
+        return (dt - dt.dropna().iloc[0]).dt.total_seconds().values
+    return None
+
+
+def successive_mask(ibi, times):
+    """Which successive differences join two adjacent beats.
+
+    ibi[i] and ibi[i+1] are adjacent when the time between their beat
+    timestamps equals one interval, i.e. no beat is missing between them
+    (a gap in the recording, or a beat removed as an artefact). Works with
+    times marking either the end of each interval (Empatica) or its start,
+    in seconds or milliseconds. Returns None when the times do not describe
+    beats (e.g. a fixed-rate clock), in which case all intervals are
+    treated as adjacent.
+    """
+    if times is None or len(ibi) < 3 or len(times) != len(ibi):
+        return None
+    dt = np.diff(np.asarray(times, dtype=float))
+    best = None
+    for scale in (1000.0, 1.0):                     # seconds, then ms
+        for ref in (ibi[1:], ibi[:-1]):             # end-, then start-stamped
+            ok = np.abs(dt * scale - ref) <= IBI_GAP_TOL_MS
+            if best is None or ok.mean() > best.mean():
+                best = ok
+    # Most pairs must line up, otherwise this is not a beat-time column.
+    return best if best.mean() >= 0.5 else None
+
+
+def hrv_from_ibi(ibi, successive=None):
     """Core HRV metrics from cleaned intervals in ms (NeuroKit2 hrv()).
 
-    Shared by the app and the benchmark.
+    Shared by the app and the benchmark. `successive` (from
+    successive_mask) marks which neighbouring intervals are adjacent beats;
+    the difference-based metrics (RMSSD, NN50, pNN50, SD1) then use only
+    those pairs, so a gap in the recording is not read as one large beat-to-
+    beat change. Without it every pair counts, as in most HRV tools.
     """
     ibi = np.asarray(ibi, dtype=float)
     peaks = np.concatenate([[0], np.cumsum(ibi)]).round().astype(int)
@@ -660,7 +717,7 @@ def hrv_from_ibi(ibi):
 
     mean_nn = float(np.mean(ibi))
     diff = np.diff(ibi)
-    return {
+    out = {
         'mean_rr_ms':       safe(mean_nn, 4),
         'mean_hr_from_ibi': safe(60000.0 / mean_nn, 4),
         'sdnn':             g('HRV_SDNN'),
@@ -675,29 +732,69 @@ def hrv_from_ibi(ibi):
         'sample_entropy':   g('HRV_SampEn', 6),
         'dfa_alpha':        g('HRV_DFA_alpha1'),
     }
+    if successive is not None and len(successive) == len(diff):
+        d = diff[np.asarray(successive, dtype=bool)]
+        out['successive_pairs'] = int(len(d))
+        out['non_successive_pairs'] = int(len(diff) - len(d))
+        if len(d) >= 2:
+            nn50 = int(np.sum(np.abs(d) > 50))
+            out.update({
+                'rmssd':        safe(np.sqrt(np.mean(d ** 2)), 4),
+                'nn50':         nn50,
+                # same denominator as NeuroKit2's pNN50
+                'pnn50':        safe(nn50 / (len(d) + 1) * 100, 4),
+                'poincare_sd1': safe(np.sqrt(0.5) * np.std(d, ddof=1), 4),
+            })
+    return out
 
 
-def analyze_ibi(df, col):
+def analyze_ibi(df, col, time_col=None):
     """HRV from measured intervals."""
     metrics, plots = {}, {}
     try:
-        ibi, removed = clean_ibi(df[col].values)
+        times = beat_times_s(df[time_col]) if time_col in df.columns else None
+        if times is None:
+            ibi, removed = clean_ibi(df[col].values)
+            t = None
+        else:
+            ibi, removed, t = clean_ibi(df[col].values, times)
         if len(ibi) < 30:
             return {'ibi_error': f'Only {len(ibi)} usable intervals; need at least 30.'}, {}
         metrics.update({'hrv_source': 'ibi', 'ibi_count': int(len(ibi)),
                         'ibi_removed': int(removed)})
-        metrics.update(hrv_from_ibi(ibi))
+        succ = successive_mask(ibi, t)
+        metrics.update(hrv_from_ibi(ibi, succ))
+        if succ is not None and metrics.get('non_successive_pairs'):
+            metrics['ibi_gap_note'] = (
+                f"{metrics['non_successive_pairs']} of "
+                f"{metrics['successive_pairs'] + metrics['non_successive_pairs']} "
+                'neighbouring intervals are separated by missing or removed beats. '
+                'RMSSD, NN50, pNN50 and SD1 use only adjacent beats; the '
+                'frequency-domain and nonlinear measures join the segments.')
+        elif succ is None and time_col in df.columns:
+            metrics['ibi_gap_note'] = (
+                'The time column does not line up with the intervals, so gaps '
+                'between beats could not be detected; all intervals are treated '
+                'as consecutive.')
         if metrics['sdnn'] and metrics['poincare_sd2']:
             metrics['poincare_ratio'] = safe(metrics['poincare_sd1'] / max(metrics['poincare_sd2'], 1e-9), 4)
         if metrics['rmssd'] is not None:
             metrics['stress_index'] = safe(1.0 - min(metrics['rmssd'] / 100.0, 1.0), 4)
 
-        t_beats = (np.cumsum(ibi) / 1000.0).round(4).tolist()
+        if succ is not None:
+            tb = t - t[0]
+            if np.median(np.diff(t)) > 100:          # times given in ms
+                tb = tb / 1000.0
+            t_beats = tb.round(4).tolist()           # real times: gaps show
+        else:
+            t_beats = (np.cumsum(ibi) / 1000.0).round(4).tolist()
         plots['rr'] = {'t': ds(t_beats), 'y': ds([round(v, 3) for v in ibi.tolist()])}
-        step = max(1, len(ibi) // MAX_PTS)
-        rr_ds = ibi[::step]
-        plots['poincare'] = {'rr_n':  [safe(v) for v in rr_ds[:-1].tolist()],
-                             'rr_n1': [safe(v) for v in rr_ds[1:].tolist()]}
+        rr_n, rr_n1 = ibi[:-1], ibi[1:]
+        if succ is not None:
+            rr_n, rr_n1 = rr_n[succ], rr_n1[succ]
+        step = max(1, len(rr_n) // MAX_PTS)
+        plots['poincare'] = {'rr_n':  [safe(v) for v in rr_n[::step].tolist()],
+                             'rr_n1': [safe(v) for v in rr_n1[::step].tolist()]}
         psd = rr_psd(ibi)
         if psd:
             psd.pop('_freqs'); psd.pop('_psd')
@@ -1073,7 +1170,7 @@ def main():
 
     # ── HRV from measured beat intervals (overrides HR-derived HRV) ────────────
     if 'ibi' in col_map and 'hr' in selected:
-        m, p = analyze_ibi(df, col_map['ibi'])
+        m, p = analyze_ibi(df, col_map['ibi'], col_map.get('time'))
         if 'ibi_error' in m:
             out['metrics'].setdefault('hr', {})['ibi_error'] = m['ibi_error']
         else:

@@ -577,6 +577,13 @@ RMSSD=\sqrt{\left\langle(\Delta RR)^2\right\rangle},
 pNN50=\frac{NN50}{N-1}\times100\%.
 \label{eq:pnn50}
 \end{equation}
+When the file also gives the time of each beat, as Empatica
+exports do, the platform checks whether neighbouring intervals
+come from adjacent beats: the time between their beats must equal
+the interval, within 50~ms. Differences that span a gap in the
+recording or a removed beat are left out of RMSSD, NN50, pNN50
+and SD1, so a gap is not read as one very large beat-to-beat
+change, and the report states how many pairs were excluded.
 For frequency-domain analysis, the RR series is resampled and
 analysed using Welch power spectral density estimation
 \cite{welch1967use}; LF (0.04 to 0.15~Hz) and HF (0.15 to 0.40~Hz)
@@ -830,8 +837,8 @@ BioSPPy's EDA function applies a fixed 5~Hz low-pass filter that
 cannot run on a 4~Hz signal, so its input was linearly
 resampled to 16~Hz, which adds no information. For HRV, both
 tools received identical intervals, cleaned once with the
-platform's filter, so differences reflect the HRV computation
-alone. HRV windows were kept if clean beats covered at least
+platform's filter and joined across gaps as hrv-analysis
+requires, so differences reflect the HRV computation alone. HRV windows were kept if clean beats covered at least
 80\% of the window. Because E4 beat files have long gaps, this
 gave 161 windows of 60~s but only 16 windows of 5~min (from 9
 subjects); we report both. Finally, to test the sampling-rate
@@ -986,6 +993,15 @@ differently. On 5~min windows, the length recommended for
 frequency-domain HRV \cite{task1996heart,shaffer2017overview},
 agreement rises to CCC 0.92 to 0.96. Sample entropy agrees well on
 60~s windows and moderately on the 16 five-minute windows.
+
+In use, the platform computes RMSSD, pNN50 and SD1 from adjacent
+beats only. On these windows, which by design have few gaps, this
+lowered RMSSD by 0.8~ms on average for 60~s windows (CCC 0.994
+with the joined value) and by 1.5~ms (2.7\%) for 5~min windows.
+The effect grows with the number of gaps: on a 20-minute E4
+recording in which detected beats covered 76\% of the time,
+RMSSD fell from 55.6 to 51.1~ms (8\%) once the 36 differences
+spanning gaps were excluded.
 
 The lower block of Table~\ref{tab:hrv} compares HRV computed
 from the device's averaged heart-rate output with HRV from its

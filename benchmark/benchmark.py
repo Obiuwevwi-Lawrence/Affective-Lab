@@ -80,6 +80,7 @@ BIOSPPY_FS = 16.0             # BioSPPy's fixed 5 Hz low-pass needs fs > 10 Hz
 EDA_METRICS = ['scl_mean', 'scr_count', 'scr_amp_mean', 'scr_rise_mean']
 HRV_METRICS = ['sdnn', 'rmssd', 'pnn50', 'lf', 'hf', 'lf_hf', 'sd1', 'sd2', 'sampen']
 HR_VS_IBI_METRICS = ['sdnn', 'rmssd', 'pnn50', 'lf_hf']
+GAP_METRICS = ['rmssd', 'pnn50', 'sd1']   # the difference-based metrics
 # (window table, test tool, reference tool, metrics, label)
 COMPARISONS = [
     ('eda', 'affective_lab', 'neurokit2', EDA_METRICS, 'EDA: Affective Lab vs NeuroKit2 default'),
@@ -91,6 +92,8 @@ COMPARISONS = [
      'EDA sampling rate: Affective Lab at 1 Hz vs original rate'),
     ('hrv', 'affective_lab', 'hrvanalysis', HRV_METRICS,
      'HRV: Affective Lab vs hrv-analysis (same beat intervals)'),
+    ('hrv', 'gap_aware', 'affective_lab', GAP_METRICS,
+     'HRV gaps: Affective Lab adjacent beats only vs joined across gaps'),
     ('hr_vs_ibi', 'hr_derived', 'ibi', HR_VS_IBI_METRICS,
      'HRV approximation: from averaged heart rate vs from measured beat intervals'),
 ]
@@ -370,7 +373,7 @@ def run_hrv(subjects, width_s, min_coverage, log):
         used = 0
         for t0, t1 in windows(beat_t[-1] - t_origin, width_s):
             sel = (beat_t >= t_origin + t0) & (beat_t < t_origin + t1)
-            nn, _ = al.clean_ibi(ibi_ms[sel])
+            nn, _, nt = al.clean_ibi(ibi_ms[sel], beat_t[sel])
             coverage = nn.sum() / 1000.0 / width_s
             if coverage < min_coverage or len(nn) < 30:
                 continue
@@ -379,6 +382,12 @@ def run_hrv(subjects, width_s, min_coverage, log):
             al_m = hrv_affective_lab(nn)
             row = dict(base)
             row.update({f'affective_lab__{k}': v for k, v in al_m.items()})
+            # What the app reports: differences only between adjacent beats
+            succ = al.successive_mask(nn, nt)
+            ga = al.hrv_from_ibi(nn, succ)
+            row.update({'non_successive_pairs': ga.get('non_successive_pairs', 0),
+                        'gap_aware__rmssd': ga['rmssd'], 'gap_aware__pnn50': ga['pnn50'],
+                        'gap_aware__sd1': ga['poincare_sd1']})
             if hrvanalysis is not None:
                 row.update({f'hrvanalysis__{k}': v for k, v in hrv_hrvanalysis(nn).items()})
             rows.append(row)
@@ -469,7 +478,10 @@ def write_markdown(path, agree, info):
               f"- SCR minimum amplitude for every tool: {SCR_MIN_AMPLITUDE} µS",
               f"- BioSPPy input resampled to {BIOSPPY_FS:g} Hz (its fixed 5 Hz low-pass needs a higher rate)",
               '- HRV tools receive identical beat intervals, cleaned once with the app\'s '
-              'filter (300–2000 ms, ±20 % of the local median)',
+              'filter (300–2000 ms, ±20 % of the local median); this comparison joins '
+              'intervals across gaps, as the reference tools do',
+              '- The app itself computes RMSSD, pNN50 and SD1 from adjacent beats only; the '
+              '"HRV gaps" table shows how much that changes them',
               '- Statistics: Spearman ρ, Lin\'s CCC, MAE (and as % of the reference mean), '
               'Bland–Altman bias with 95 % limits of agreement (test − reference)', '',
               '## Software versions', '']
