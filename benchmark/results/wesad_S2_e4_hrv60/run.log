@@ -1,0 +1,3 @@
+Found 1 subject(s). Output: benchmark/results/wesad_S2_e4_hrv60
+  [S2_E4_Data] EDA: 131.2 min at 4 Hz, 131 windows
+  [S2_E4_Data] HRV: 13 windows with ≥80% beat coverage

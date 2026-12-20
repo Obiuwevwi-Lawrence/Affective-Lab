@@ -1,6 +1,6 @@
 .env
-uploads/
-results/
+/uploads/
+/results/
 node_modules/
 .~lock*
 __pycache__/

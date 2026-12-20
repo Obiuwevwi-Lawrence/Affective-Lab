@@ -1,0 +1,2 @@
+subject,t_start,n_beats,coverage,ibi__sdnn,ibi__rmssd,ibi__pnn50,ibi__lf_hf,hr_derived__sdnn,hr_derived__rmssd,hr_derived__pnn50,hr_derived__lf_hf
+S2_E4_Data,5700.0,311,0.9044163199999999,75.9044,67.9245,40.836,0.6929,33.4768,1.0334,0.0,244.1282
