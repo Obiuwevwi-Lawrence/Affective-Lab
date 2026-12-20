@@ -20,6 +20,19 @@ python paper/revised/make_figures.py
 
 ## What changed
 
+### Second revision: framing for users who do not program
+
+- **Framing:** the paper is now aimed at people who cannot program and cannot pay for software (students, clinicians, new and occasional researchers). The benchmark is presented as the reason they can trust the results.
+- **Abstract, introduction and conclusion:** rewritten around that goal. The abstract is 249 words.
+- **Related work:** a new Table I compares tools on no-code use, cost, EDA, HRV and sampling-rate checks.
+- **New subsection "Installation and Local Use":** describes the double-click launcher. The incorrect claim "no local Python or MATLAB setup" is gone.
+- **Privacy:** written for local use (the app accepts connections from this computer only).
+- **Discussion:** shorter, and centred on trust for users who cannot read code.
+- **Limitations:** the two runtimes still have to be installed once, and the paper has no usability study yet.
+- **Future work:** a usability study with non-programmers comes first, then a packaged installer.
+
+### First revision
+
 - **Abstract and introduction:** now report the WESAD agreement results and list three contributions (platform, agreement evaluation, released benchmark). The abstract is 248 words.
 - **Architecture:** offline name rules as the default mapper; the LLM is optional. Twelve column types including IBI/RR. The diagram labels are updated.
 - **Pipeline (Section IV):** rewritten to match the code. cvxEDA instead of CDA; low-pass only, with no detrending; the sampling-rate table (Table I); fixed 0.01 µS SCR threshold; trough-based rise time; no latency without stimulus markers; HRV from measured IBI, with HR-derived HRV labelled as a proxy.
@@ -37,4 +50,5 @@ python paper/revised/make_figures.py
 1. **Recapture `hr.png` and `scr.png`.** The old screenshots show SCR results and clinical wording ("healthy autonomic balance") that the current version no longer produces. The new captions describe what it does produce.
 2. **Name the 10-day dataset** in Section VII-A, with its licence or data-use agreement (marked `TODO` in the source).
 3. **LLM column-mapping score:** run `node benchmark/mapping_benchmark.js --repeats 3` with `ANTHROPIC_API_KEY` set, and replace the red placeholder in Section VII-D.
-4. **Check the page limit** of the target venue. This version is about 8.3 pages plus 2.5 pages of references; the ACII version was 8 pages in total.
+4. **Test the Windows and macOS launchers** on clean machines before submission; only the Linux launcher has been tested so far (marked `TODO` in the Limitations).
+5. **Check the page limit** of the target venue. This version is about 8.3 pages plus 2.5 pages of references; the ACII version was 8 pages in total.

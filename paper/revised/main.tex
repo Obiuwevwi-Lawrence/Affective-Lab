@@ -54,7 +54,7 @@ Multimodal Physiological Signal Analysis}
 % ABSTRACT ,  systems framing, 3 research contributions, feasibility demo
 % ─────────────────────────────────────────────────────────────────────────────
 \begin{abstract}
-Physiological signals such as electrodermal activity (EDA) and heart rate variability (HRV) are central to affective computing, yet analysing them usually requires local programming environments, manual dataset configuration and separate visualisation tools. We present \textit{Affective Lab}, an open-source, self-hostable web platform that takes heterogeneous CSV files from upload to EDA and HRV metrics, interactive plots and PDF/CSV reports without any local Python or MATLAB setup. Columns are mapped by offline name rules or, optionally, an LLM, and users can correct the mapping. The platform uses established methods (cvxEDA decomposition, Task Force HRV metrics from measured inter-beat intervals, nonlinear indices) and withholds metrics that a file's sampling rate cannot support. An optional AI assistant answers questions about the computed results under explicit guardrails, and the whole pipeline can run offline. On the wrist data of all 15 WESAD subjects, Affective Lab agreed with BioSPPy with a median within-subject concordance correlation coefficient (CCC) of 0.97 for skin conductance level and 0.89 for SCR count, higher than the agreement between NeuroKit2 and BioSPPy on SCR count (0.48). On identical beat intervals, its time-domain and Poincar\'e HRV matched hrv-analysis (CCC $\geq$ 0.999), and frequency-domain indices reached CCC $\geq$ 0.92 on 5-minute windows. HRV estimated from averaged heart rate did not agree with HRV from measured beats (CCC $\leq$ 0.03), supporting the platform's decision to flag such estimates. The platform and its benchmark are released to lower the barrier to reproducible physiological analysis in affective computing.
+Electrodermal activity (EDA) and heart rate variability (HRV) are central to affective computing, but analysing them usually means writing Python or MATLAB code or paying for commercial software. This excludes many students, new researchers and occasional users who cannot program and cannot justify a licence. We present \textit{Affective Lab}, a free, open-source application that runs on the user's own computer and takes physiological CSV files to EDA and HRV metrics, interactive plots and PDF/CSV reports without any coding. A double-click launcher installs and starts it; the user then works entirely in a web browser, and recordings never leave the computer unless optional AI features are enabled. The platform recognises columns automatically and withholds metrics that a file's sampling rate cannot support. Because novice users cannot check the code themselves, we tested whether its results match established tools. On the wrist data of all 15 WESAD subjects, Affective Lab agreed with BioSPPy with a median within-subject concordance correlation coefficient (CCC) of 0.97 for skin conductance level and 0.89 for SCR count, higher than the agreement between NeuroKit2 and BioSPPy on SCR count (0.48). On identical beat intervals, its time-domain and Poincar\'e HRV matched hrv-analysis (CCC $\geq$ 0.999), and frequency-domain indices reached CCC $\geq$ 0.92 on 5-minute windows. HRV estimated from averaged heart rate did not agree with HRV from measured beats (CCC $\leq$ 0.03), supporting the platform's decision to flag such estimates. Affective Lab and its benchmark are released under the MIT licence.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -86,75 +86,70 @@ gjoreski2017monitoring,hovsepian2015cstress,bernston1997autonomic}.
 At the same time, affordable wearable sensors have made
 physiological data collection increasingly accessible
 \cite{pantelopoulos2010survey,majumder2017wearable,poh2010wrist}.
-However, analysis remains difficult for many potential users.
-Existing tools such as NeuroKit2 \cite{makowski2021neurokit2},
-Ledalab \cite{benedek2010continuous}, BioSPPy
-\cite{carreiras2015biosppy}, and cvxEDA \cite{greco2016cvxeda}
-provide strong analytical functionality, but they generally
-require local programming environments, manual dataset
-configuration, custom scripting, and separate visualisation
-steps. Existing web resources address only parts of the overall
-workflow: PhysioNet \cite{goldberger2000physiobank,moody2001physionet}
-focuses on repositories, PhysioTag \cite{physiontag2023}
-supports annotation, and EDA Explorer \cite{taylor2015eda}
-targets artefact inspection. As a result, there remains a need
-for an open and accessible platform that combines ingestion,
-analysis, visualisation, and export within a single workflow.
+Analysis has not followed. Open-source tools such as NeuroKit2
+\cite{makowski2021neurokit2}, BioSPPy \cite{carreiras2015biosppy}
+and cvxEDA \cite{greco2016cvxeda} are libraries: using them means
+writing Python code to load files, choose parameters, compute
+features and draw plots. Ledalab \cite{benedek2010continuous}
+is designed for MATLAB, a commercial environment. Tools with a
+graphical interface, such as Kubios HRV
+\cite{tarvainen2014kubios}, cover a single signal and reserve
+part of their functionality for paid licences, and commercial
+acquisition and analysis suites are priced for funded
+laboratories. Web resources address only parts of the workflow:
+PhysioNet \cite{goldberger2000physiobank,moody2001physionet}
+hosts datasets, PhysioTag \cite{physiontag2023} supports
+annotation, and EDA Explorer \cite{taylor2015eda} targets
+artefact inspection.
 
-This gap is especially important in affective computing because
-physiological analysis is often only one part of a broader
-multimodal workflow. In practice, researchers may collect
-physiology together with behavioural, contextual, or self-report
-data, yet still face substantial friction when moving from raw
-sensor files to interpretable outputs. These barriers are
-particularly visible in interdisciplinary projects, classroom
-settings, and early-stage studies, where teams may not have the
-time or infrastructure to build bespoke analysis pipelines for
-each dataset. Improving accessibility at the tooling level can
-therefore support not only convenience, but also broader
-participation, reproducibility, and workflow continuity in
-physiology-based affective computing research.
+This leaves a large group of potential users without a suitable
+tool. Psychology and design students, clinicians, early-career
+researchers, and researchers who analyse physiology once for a
+single study often cannot program, cannot justify a licence,
+and need results they can trust without auditing code. In
+affective computing, where physiology is often one modality
+among several in interdisciplinary projects, this barrier
+affects who can take part in physiological research at all.
 
-To address this gap, we present \textit{Affective Lab}, an
-open-source, browser-accessible platform for multimodal
-physiological signal analysis in affective computing research.
-The platform integrates heterogeneous CSV ingestion,
-user-correctable column mapping, sampling-rate-aware
-processing, server-side EDA and HRV analysis, interactive
-visualisation, and PDF/CSV export within a single
-drag-and-drop workflow.
-Rather than proposing a new affect-recognition model, Affective
-Lab is intended as an infrastructure contribution that lowers
-the barrier to exploratory and reproducible physiological
-analysis.
-
-All analysis follows established methods, including cvxEDA
-tonic/phasic decomposition \cite{greco2016cvxeda} with SCR
-feature extraction
+We present \textit{Affective Lab}, a free and open-source
+application for EDA and HRV analysis that requires no
+programming. It runs on the user's own computer: a
+double-click launcher installs and starts it, and all
+interaction then happens in a web browser. Users drop in a CSV
+file, check the automatically recognised columns, choose
+analyses, and explore plots, metrics and reports. Recordings are
+processed locally and never leave the computer unless the user
+enables the optional AI features. Rather than proposing a new
+affect-recognition model, Affective Lab packages established
+methods: cvxEDA tonic/phasic decomposition \cite{greco2016cvxeda}
+with SCR feature extraction
 \cite{dawson2007electrodermal,braithwaite2013guide,posada2020innovations},
 Task Force HRV metrics \cite{task1996heart}, Welch spectral
-analysis \cite{welch1967use}, nonlinear HRV measures including
-Poincar\'e SD1/SD2 \cite{brennan2001existing} and sample
-entropy \cite{richman2000physiological}, and ten-window
-temporal analysis. The platform also includes an optional AI
-assistant for conversational interaction with computed outputs
-\cite{anthropic2024claude,moor2023foundation}.
+analysis \cite{welch1967use}, Poincar\'e SD1/SD2
+\cite{brennan2001existing} and sample entropy
+\cite{richman2000physiological}.
 
-An accessible tool is only useful if its outputs can be
-trusted. We therefore make three contributions:
+A tool for non-programmers carries a particular responsibility.
+Its users cannot inspect the code, so they must be able to rely
+on its numbers, and they may not know which metrics a given
+recording can support. Affective Lab therefore withholds or
+labels metrics that the sampling rate or signal type cannot
+support, and we tested its outputs against established tools.
+We make three contributions:
 \begin{enumerate}
-\item an open-source, self-hostable platform that integrates
-ingestion, analysis, visualisation and export, and that
-reports only the metrics an input's sampling rate and signal
-type can support (Sections~\ref{sec:architecture} to \ref{sec:privacy});
+\item a free, open-source application that lets users without
+programming skills analyse EDA and HRV on their own computer,
+from installation to report, and that reports only the metrics
+an input can support (Sections~\ref{sec:architecture} to
+\ref{sec:privacy});
 \item an agreement evaluation against NeuroKit2, BioSPPy and
 hrv-analysis on all 15 subjects of the WESAD wrist dataset,
 reporting Spearman's $\rho$, Lin's CCC, mean absolute error and
 Bland-Altman limits, both pooled and within subjects
 (Section~\ref{sec:evaluation});
-\item a reusable benchmark, released with the platform, that
+\item a reusable benchmark, released with the application, that
 re-runs this evaluation on any Empatica E4 export and scores the
-column-mapping stage.
+column-recognition stage.
 \end{enumerate}
 
 \begin{figure*}[t]
@@ -213,37 +208,58 @@ supporting users who need interpretable outputs without
 assembling multiple independent tools.
 
 A growing ecosystem of resources supports parts of the
-physiological workflow. NeuroKit2 \cite{makowski2021neurokit2},
-Ledalab \cite{benedek2010continuous}, BioSPPy
-\cite{carreiras2015biosppy}, cvxEDA \cite{greco2016cvxeda},
-and Kubios HRV \cite{tarvainen2014kubios} provide strong
-processing functionality, but they are typically used through
-local scripting environments or specialised desktop software.
-PhysioNet \cite{goldberger2000physiobank,moody2001physionet},
-PhysioTag \cite{physiontag2023}, and EDA Explorer
-\cite{taylor2015eda} support data access, annotation, or
-artefact inspection, while commercial platforms provide broader
-integrated workflows without open accessibility. In parallel,
-there is increasing emphasis on open and usable scientific
-infrastructure \cite{doya2022democratizing}. Affective Lab is
-positioned within this space as an open-source,
-browser-accessible platform that integrates ingestion,
-analysis, visualisation, and export into a single workflow for
-affective computing research. In this sense, its contribution is
-primarily infrastructural: it aims to make standard
-physiological analysis easier to access, inspect, and reuse
-within affective computing studies rather than replacing
-specialist validation tools or introducing a new affect model.
+physiological workflow (Table~\ref{tab:tools}). The open-source
+libraries NeuroKit2 \cite{makowski2021neurokit2}, BioSPPy
+\cite{carreiras2015biosppy} and cvxEDA \cite{greco2016cvxeda}
+provide strong processing functionality but must be driven
+from code. Ledalab \cite{benedek2010continuous} offers a
+graphical interface for EDA but is designed for MATLAB, and
+Kubios HRV \cite{tarvainen2014kubios} offers one for HRV but
+keeps part of its functionality for paid versions. EDA Explorer
+\cite{taylor2015eda} needs no installation but focuses on
+artefact and peak detection, and PhysioNet
+\cite{goldberger2000physiobank,moody2001physionet} and PhysioTag
+\cite{physiontag2023} support data access and annotation.
+There is also increasing emphasis on open and usable scientific
+infrastructure \cite{doya2022democratizing}. Affective Lab
+occupies the remaining gap: a free tool that needs no
+programming, runs locally, and analyses EDA and HRV from the
+same file. Its contribution is infrastructural; it does not
+replace specialist tools for users who can program, nor
+introduce a new affect model.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Tools for EDA and HRV analysis, by what a user without
+programming skills needs. ``Partly'': Ledalab is free but runs
+in MATLAB, which needs a licence; Kubios HRV has a free version
+with fewer features than its paid versions.}
+\label{tab:tools}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Tool & No code & Free & EDA & HRV & $f_s$ checks \\
+\midrule
+NeuroKit2 \cite{makowski2021neurokit2} & no & yes & yes & yes & no \\
+BioSPPy \cite{carreiras2015biosppy}    & no & yes & yes & yes & no \\
+cvxEDA \cite{greco2016cvxeda}          & no & yes & yes & no  & no \\
+Ledalab \cite{benedek2010continuous}   & yes & partly & yes & no & no \\
+Kubios HRV \cite{tarvainen2014kubios}  & yes & partly & no & yes & no \\
+EDA Explorer \cite{taylor2015eda}      & yes & yes & yes & no & no \\
+Affective Lab                          & yes & yes & yes & yes & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{System Overview and Architecture}
 \label{sec:architecture}
 
-Affective Lab is implemented as a three-tier platform composed
-of a browser client, a Node.js orchestration layer, and a
-Python analysis engine. This separation keeps physiological
-processing outside the browser while allowing users to interact
-with the system through a lightweight web interface requiring no
-local Python or MATLAB setup. The overall workflow is shown in
+Affective Lab is implemented as a three-tier application
+composed of a browser client, a Node.js orchestration layer, and
+a Python analysis engine, all running on the user's computer.
+The browser serves as the user interface because every user
+already has one and knows how to use it; the user never sees
+Node.js or Python. The overall workflow is shown in
 Fig.~\ref{fig:architecture}. Users upload a CSV file, review or
 correct the inferred signal mapping, request analysis modules,
 and receive computed metrics and plot-ready outputs for
@@ -257,6 +273,32 @@ reproducible server-side analysis path. It also allows the
 analysis engine to evolve independently from the interface,
 making the platform easier to maintain and extend as additional
 signals, plots, or processing modules are incorporated.
+
+\subsection{Installation and Local Use}
+
+The main obstacle for non-programmers is often installation
+rather than analysis. Affective Lab therefore ships with
+double-click launchers for Windows and macOS and a script for
+Linux. The user installs two free runtimes once (Node.js and
+Python~3.10 or newer, both with standard graphical installers),
+downloads Affective Lab, and double-clicks the launcher. On
+first start, the launcher creates a private Python environment
+inside the application folder, so it never changes the user's
+other software, installs the required packages, and starts the
+application. Later starts skip installation and take a few
+seconds. The launcher then opens the default browser at the
+application's address.
+
+Each failure the launcher can detect (a missing or outdated
+runtime, a failed download, a port in use) is explained in plain
+language, and where a download is needed it opens the right
+page. If the optimisation package used by cvxEDA cannot be
+installed, the launcher continues without it; the application
+then uses a simpler decomposition and says so in its notes. The
+application accepts connections only from the computer it runs
+on, so recordings are not exposed to the local network, and it
+needs no internet connection after installation unless the
+optional AI features are enabled.
 
 \subsection{Platform Layers}
 
@@ -425,9 +467,9 @@ platform withholds or qualifies these metrics and tells the
 user why (Section~\ref{sec:pipeline}).
 
 Taken together, these architectural decisions support the main
-goal of Affective Lab: to provide a browser-accessible and
+goal of Affective Lab: to give users who cannot program a
 transparent route from heterogeneous physiological recordings to
-interpretable analysis outputs. The system therefore treats
+interpretable analysis outputs, on their own computer. The system therefore treats
 ingestion, computation, and interaction as connected parts of
 the same workflow rather than as isolated stages requiring
 separate tools.
@@ -699,10 +741,11 @@ computing research.
 \section{Privacy, Ethics, and Responsible Use}
 \label{sec:privacy}
 
-Physiological recordings are sensitive personal data, so
-Affective Lab is designed to be self-hosted: files are processed
-on the server where the user installs it, and nothing leaves
-that server unless an LLM is configured. Uploaded files are
+Physiological recordings are sensitive personal data. Because
+Affective Lab runs on the user's own computer, files are
+processed there, and nothing leaves that computer unless the
+user configures an LLM. Unlike a hosted web service, it requires
+no data-sharing agreement with a third party. Uploaded files are
 limited to CSV, renamed on arrival, and deleted together with
 their session after six hours of inactivity.
 
@@ -725,9 +768,10 @@ people recorded. Arousal, stress and valence-arousal views are
 labelled as exploratory proxies, the assistant is instructed
 not to diagnose or to state what a person felt, and metrics that
 the sampling rate cannot support are withheld rather than
-estimated. The platform has no user accounts, so a deployment
-shared over a network should be placed behind the host
-institution's access control.
+estimated. The application has no user accounts; the launcher
+therefore accepts connections only from the local computer. A
+laboratory that chooses to install it on a shared server should
+place it behind the institution's access control.
 
 \section{Evaluation}
 \label{sec:evaluation}
@@ -977,98 +1021,52 @@ error types over three repeats, to be added.]}
 
 \subsection{Contribution and Positioning}
 
-Affective Lab should be understood as a systems and tool
-contribution for affective computing. Its main value lies not in
-introducing a new physiological metric or affect-recognition
-model, but in integrating heterogeneous CSV ingestion,
-sampling-aware preprocessing, standard EDA and HRV analysis,
-interactive browser-based visualisation, optional conversational
-support, and export within a single open-source workflow. In
-this sense, the platform is positioned as accessible
-infrastructure for physiology-based affective computing rather
-than as a replacement for specialist validation tools such as
-NeuroKit2 \cite{makowski2021neurokit2}, Ledalab
-\cite{benedek2010continuous}, cvxEDA \cite{greco2016cvxeda},
-or Kubios HRV \cite{tarvainen2014kubios}.
+Affective Lab is a tool contribution aimed at a specific group:
+people who need standard EDA and HRV analysis but cannot program
+and cannot justify a commercial licence. These include students,
+clinicians, early-career researchers, and researchers who
+analyse physiology only occasionally. For users who can program,
+NeuroKit2 \cite{makowski2021neurokit2}, BioSPPy
+\cite{carreiras2015biosppy} and cvxEDA \cite{greco2016cvxeda}
+remain more flexible, and Affective Lab builds on them rather
+than replacing them. Its contribution is to make their methods
+usable without code, at no cost, on the user's own computer.
 
-This positioning is important because much of affective
-computing depends not only on models and datasets, but also on
-the practical workflows through which raw data become usable
-analysis. In many projects, physiological sensing is feasible at
-the point of collection, but downstream analysis remains tied to
-local scripting, device-specific preprocessing, and fragmented
-visualisation steps. As a result, teams may successfully record
-EDA or heart-rate data but still face difficulty moving from raw
-files to interpretable outputs. Affective Lab addresses this
-problem at the infrastructure level by combining ingestion,
-processing, visualisation, and export into a single
-browser-accessible environment.
+For this group, trust matters as much as access. A user who
+cannot read the code cannot check what a number means or whether
+it was computed correctly. The evaluation in
+Section~\ref{sec:evaluation} addresses the second question: on
+the same recordings, Affective Lab's EDA outputs agree with
+BioSPPy about as closely as established tools agree with one
+another, and its HRV computation reproduces hrv-analysis on
+identical beat intervals. The first question is addressed in the
+interface. The evaluation shows where caution is needed (SCR
+rise time differs between all tools, frequency-domain HRV needs
+windows of several minutes, and HRV derived from averaged heart
+rate is not a substitute for beat-to-beat data), and the
+platform's sampling-rate rules and proxy labels warn the user
+about exactly these cases, at the point where a novice would
+otherwise report a meaningless number.
 
-This is particularly relevant to affective computing because
-physiological analysis remains central to many studies,
-yet the supporting workflow is often fragmented across scripts,
-desktop tools, and reporting steps. By making standard
-physiological analysis easier to access in a self-hosted web
-environment, Affective Lab aims to support broader
-participation, transparency, and workflow continuity in
-affective computing research. This is especially valuable in
-multimodal and real-world studies, where interdisciplinary teams
-may need to inspect physiological data quickly, compare signals
-across sessions, or generate reports without building a bespoke
-analysis stack for each dataset. In that sense, the contribution
-of the platform is not only technical but also organisational:
-it helps bridge the gap between physiological data collection
-and interpretable analysis within affective computing
-workflows. 
-
-Accessibility would be of little value if the outputs could not
-be trusted. The evaluation in Section~\ref{sec:evaluation}
-shows that, on the same recordings, Affective Lab's EDA outputs
-agree with BioSPPy about as closely as established tools agree
-with one another, and that its HRV computation reproduces
-hrv-analysis on identical beat intervals. The evaluation also
-shows where caution is needed: SCR rise time differs between
-all tools, frequency-domain HRV needs windows of several
-minutes, and HRV derived from averaged heart rate is not a
-substitute for beat-to-beat data. The platform's
-sampling-rate rules and proxy labels encode exactly these
-findings.
-
-A second practical contribution is that the platform attempts to
-balance accessibility with transparency. Accessible tools can
-sometimes become less trustworthy when they hide assumptions
-behind one-click outputs. In contrast, Affective Lab preserves
-visible workflow stages such as preview, signal mapping,
-analysis selection, metric display, and export. This does not
-eliminate the need for expert judgment, but it does make key
-processing steps more inspectable for students, collaborators,
-and researchers who may not wish to work entirely from code.
+The workflow also stays visible. Preview, column recognition,
+analysis selection, metrics and export are separate steps that
+the user sees and can correct, so the tool does not hide its
+assumptions behind a single button. This does not replace expert
+judgment, but it gives non-programmers a way to learn what each
+stage does.
 
 \subsection{Implications for Affective Computing Practice}
 
-The present work also has implications for how physiological
-analysis is organised in everyday affective computing practice.
-Many studies use physiology as one modality among several,
-together with behavioural, contextual, or self-report data.
-However, the tools used for physiological processing are often
-separate from the broader interaction and interpretation
-workflow. A browser-accessible platform can help reduce this
-separation by giving researchers a common place to inspect raw
-signals, derived metrics, and simple summaries before moving
-into downstream modelling or statistical analysis.
-
-This kind of accessibility may be particularly useful in
-educational settings, early-stage prototyping, and
-interdisciplinary collaborations. In such settings, the main
-need is often not a new physiological algorithm, but a more
-usable route from raw recordings to interpretable outputs.
-Affective Lab does not remove the value of specialist tools or
-deeper validation, but it can lower the threshold for engaging
-with physiology-based analysis in affective computing. More
-broadly, tools of this kind may help widen participation by
-reducing dependence on local software setup, ad hoc scripts, or
-commercial platforms that are not equally available across
-research groups.
+Physiology is often one modality among several in affective
+computing studies, and the people collecting it are not always
+the people who can analyse it. A free, local, no-code tool lets
+the whole team inspect raw signals, derived metrics and simple
+summaries before modelling or statistical analysis, without
+waiting for a programmer or paying for a licence. This is
+particularly useful in teaching, pilot studies, student
+projects, and groups without dedicated research software
+funding, where it can widen who takes part in physiological
+research.
 
 \subsection{Limitations}
 
@@ -1098,77 +1096,60 @@ correctable and bounded by guardrails, but they remain
 assistive layers rather than authoritative components. The
 column-mapping test set is small and synthetic, so its scores
 indicate behaviour rather than accuracy on real exports.
-Finally, we have not yet evaluated the platform with users; the
-claim that it lowers the barrier to physiological analysis rests
-on its design, not on a usability study.
+Seventh, installation still requires two free runtimes
+(Node.js and Python) to be installed once through their standard
+installers; a packaged installer that bundles them would remove
+this step. Finally, we have not yet evaluated the platform with
+users who cannot program. The claim that it lowers the barrier
+to physiological analysis therefore rests on its design, not
+yet on a usability study.
+% TODO: test the Windows and macOS launchers on clean machines
+% before submission (only the Linux launcher has been tested).
 
 \subsection{Future Work}
 
 The most important next step is a usability study with
-interdisciplinary users, such as psychology students and
-clinicians without programming experience, comparing task
-completion, errors and perceived workload between Affective Lab
-and a scripted NeuroKit2 workflow. Further work includes
-extending the agreement evaluation to Ledalab and Kubios HRV,
-to chest ECG and finger EDA, and to ambulatory data; evaluating
-the column-mapping stage on real device exports; and adding
-stimulus markers so that event-related SCRs and latencies can
-be computed. Extensions for streaming wearable input and local
-open-weight language models would remove the remaining external
-dependency of the optional LLM features.
-
-These directions would further strengthen the platform, but
-they are distinct from the main contribution of the present
-paper, which is to introduce and scope a practical open-source
-workflow for physiological analysis in affective computing.
+participants who do not program, such as psychology students
+and clinicians, measuring task completion, errors, time and
+perceived usability (for example with the System Usability
+Scale) for typical tasks, from installation to report, and
+comparing Affective Lab with a scripted NeuroKit2 workflow.
+A packaged installer that bundles Node.js and Python would make
+installation a single step. Further work includes extending the
+agreement evaluation to Ledalab and Kubios HRV, to chest ECG and
+finger EDA, and to ambulatory data; evaluating column
+recognition on real device exports; and adding stimulus markers
+so that event-related SCRs and latencies can be computed. Local
+open-weight language models would let the optional AI features
+also run without sending any data off the computer.
 
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We presented \textit{Affective Lab}, an open-source,
-browser-accessible platform for multimodal physiological signal
-analysis in affective computing research. The platform combines
-heterogeneous CSV ingestion, sampling-aware preprocessing,
-standard EDA and HRV analysis, interactive visualisation,
-optional conversational support, and export within a single
-self-hosted workflow. In doing so, it aims to reduce the
-practical barriers that often separate physiological data
-collection from usable analysis.
+We presented \textit{Affective Lab}, a free, open-source
+application that lets people who cannot program analyse EDA and
+HRV on their own computer. A double-click launcher installs and
+starts it, all work happens in a web browser, recordings stay on
+the computer, and the platform reports only the metrics that a
+recording can support. It packages established methods rather
+than proposing new ones.
 
-The contribution of this work is primarily infrastructural.
-Rather than proposing a new affect-recognition model or a new
-physiological analysis method, Affective Lab integrates
-established techniques into an accessible environment for
-exploratory and reproducible analysis. On all 15 subjects of
-the WESAD wrist dataset, its EDA outputs agree with BioSPPy as
-closely as established tools agree with each other
-(within-subject CCC 0.97 for SCL and 0.89 for SCR count), its
-HRV metrics reproduce hrv-analysis on identical beat intervals,
-and its sampling-rate rules match where agreement breaks down.
-The benchmark used for this evaluation is released with the
-platform, so the same checks can be repeated on new devices and
-datasets.
+Because its users cannot audit the code, we tested whether its
+results can be trusted. On all 15 subjects of the WESAD wrist
+dataset, its EDA outputs agree with BioSPPy as closely as
+established tools agree with each other (within-subject CCC
+0.97 for SCL and 0.89 for SCR count), its HRV metrics reproduce
+hrv-analysis on identical beat intervals, and its sampling-rate
+rules hold back exactly the metrics on which tools disagree. The
+benchmark is released with the application, so the same checks
+can be repeated on new devices and datasets.
 
-We view this work as a contribution to the tooling layer of
-affective computing. In many settings, the main obstacle is not
-the absence of sensing devices or analytic methods, but the gap
-between raw physiological recordings and a usable workflow that
-supports inspection, interpretation, and reporting. By bringing
-these stages together in a browser-accessible platform,
-Affective Lab helps make physiology-based analysis more
-approachable for researchers, students, and interdisciplinary
-teams who may not wish to rely entirely on bespoke scripts or
-closed commercial tools.
-
-As affective computing continues to expand into multimodal,
-real-world, and interdisciplinary settings, accessible open
-tools will be increasingly important for supporting broader
-participation and reproducible physiological analysis. Affective
-Lab is intended as one such tool: a practical platform that
-helps translate standard physiological analysis methods into a
-more approachable workflow for the affective computing
-community.
+New researchers, students and occasional users should not need
+programming skills or a software budget to analyse physiological
+signals. Affective Lab is intended to remove both barriers for
+standard EDA and HRV analysis, and so to widen who can take part
+in physiology-based affective computing research.
 
 
 \balance
