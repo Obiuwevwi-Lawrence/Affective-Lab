@@ -1,0 +1,4 @@
+# Launchers need native line endings to run when double-clicked
+*.bat      text eol=crlf
+*.command  text eol=lf
+*.sh       text eol=lf

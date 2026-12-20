@@ -8,6 +8,23 @@ Affective Lab is a web app for analyzing physiological signals for affective com
 
 There is also a command-line batch runner for processing many CSV files at once.
 
+## Quick start (no programming needed)
+
+Affective Lab runs on your own computer, and it is free. You do not need to write any code.
+
+1. **Install two free programs** (once):
+   - [Node.js](https://nodejs.org/en/download), the LTS version.
+   - [Python](https://www.python.org/downloads/), version 3.10 or newer. On Windows, tick **"Add python.exe to PATH"** in the installer before clicking Install.
+2. **Download Affective Lab:** on the GitHub page, click **Code → Download ZIP**, then unzip it.
+3. **Start it** by opening the unzipped folder and double-clicking the file for your system:
+   - Windows: `Start-Affective-Lab-Windows.bat`
+   - macOS: `Start-Affective-Lab-macOS.command`. If macOS says it cannot check the file, right-click it, choose **Open**, then **Open** again.
+   - Linux: run `./start-affective-lab-linux.sh` in a terminal.
+
+The first start installs what Affective Lab needs, which takes a few minutes and needs an internet connection. After that it starts in seconds. Affective Lab then opens in your web browser. Keep the black window open while you use it, and close it to stop.
+
+Your files stay on your computer: the app only accepts connections from this computer, and the AI features are off unless you add an API key (see [Privacy and offline mode](#privacy-and-offline-mode)).
+
 ## Features
 
 - **EDA:** tonic/phasic decomposition with cvxEDA (Greco et al., 2016), skin conductance level (SCL), skin conductance responses (SCRs, minimum amplitude 0.01 µS), SCR amplitude, rise and recovery time (measured from the nearest preceding trough of the phasic signal; a rise with no trough within 5 s is left out rather than stretched), inter-peak intervals, area under the curve, time-windowed averages.
@@ -39,6 +56,9 @@ SCR latency is not reported: it is measured from a stimulus, and uploaded files 
 server.js              Express server: upload, analysis and chat endpoints
 public/index.html      Front end (single page)
 python/analyze.py      Signal processing and feature extraction
+python/requirements.txt Python packages for the analysis engine
+scripts/launch.js      One-step setup and start (used by the Start-* files)
+Start-Affective-Lab-*  Double-click launchers for Windows and macOS (and a Linux script)
 python/run_analysis.py Batch runner for CSV files
 lib/columnMapping.js   Column-type detection (name rules and Claude)
 benchmark/             Agreement and column-mapping benchmarks
@@ -50,12 +70,12 @@ paper/                 Paper draft (LaTeX), figures and exported reports
 ## Requirements
 
 - Node.js 18 or later
-- Python 3 with `pandas`, `numpy`, `scipy`, `scikit-learn`, `neurokit2` and `cvxopt` (needed for cvxEDA)
+- Python 3.10 or later with `pandas`, `numpy`, `scipy`, `scikit-learn`, `neurokit2` and `cvxopt` (needed for cvxEDA); the launcher installs these into `.venv` automatically
 - Optionally, an Anthropic API key for LLM column suggestions and the chat assistant
 
-## Setup
+## Manual setup (for developers)
 
-Install the Node dependencies:
+The launcher above does these steps for you. To do them by hand, install the Node dependencies:
 
 ```bash
 npm install
@@ -64,15 +84,19 @@ npm install
 Install the Python dependencies:
 
 ```bash
-pip install pandas numpy scipy scikit-learn neurokit2 cvxopt
+pip install -r python/requirements.txt
 ```
 
-Create a `.env` file in the project root (it is git-ignored):
+Optionally, create a `.env` file in the project root (it is git-ignored). It is only needed to turn on the AI features or to change settings:
 
 ```
-ANTHROPIC_API_KEY=your-key-here
+ANTHROPIC_API_KEY=your-key-here   # turns on LLM column suggestions and the chat assistant
 PORT=3000
+HOST=127.0.0.1                    # accept connections from this computer only (the launcher sets this)
+PYTHON=/path/to/python            # Python to run the analysis with (default: python3, or python on Windows)
 ```
+
+The launcher reads the same `.env` file.
 
 ### Privacy and offline mode
 

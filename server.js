@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express  = require('express');
 const multer   = require('multer');
 const cors     = require('cors');
@@ -11,6 +11,10 @@ const { SIGNAL_TYPES, ruleDetectColumns, claudeDetectColumns } = require('./lib/
 
 const app    = express();
 const PORT   = process.env.PORT || 3000;
+// HOST=127.0.0.1 (set by the launcher) keeps the app reachable from this computer only
+const HOST   = process.env.HOST || undefined;
+// The launcher points PYTHON at its own virtual environment
+const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 // The LLM is optional. Set LLM_DISABLED=1 (or leave out the API key) to keep
 // all data on this server: column mapping then uses name rules and chat is off.
 const LLM_ENABLED = !!process.env.ANTHROPIC_API_KEY && process.env.LLM_DISABLED !== '1';
@@ -130,7 +134,7 @@ app.post('/analyze', async (req, res) => {
     session.columnMap = corrected;
   }
 
-  const py = spawn('python3', [
+  const py = spawn(PYTHON, [
     path.join(__dirname, 'python', 'analyze.py'),
     session.inputPath,
     sessionId,
@@ -153,7 +157,7 @@ app.post('/analyze', async (req, res) => {
   py.stdout.on('data', d => { stdout += d.toString(); });
   py.stderr.on('data', d => { stderr += d.toString(); });
 
-  // Without this, a missing python3 binary would crash the whole server
+  // Without this, a missing Python binary would crash the whole server
   py.on('error', err => finish(500, { error: 'Could not start Python', detail: err.message }));
 
   py.on('close', code => {
@@ -220,5 +224,5 @@ Cross-signal correlations: ${JSON.stringify(session.crossPlots?.correlation || {
   }
 });
 
-app.listen(PORT, () => console.log(`🧠 Affective Lab → http://localhost:${PORT}` +
+app.listen(PORT, HOST, () => console.log(`🧠 Affective Lab → http://localhost:${PORT}` +
   (LLM_ENABLED ? '' : '  (LLM off: rule-based column mapping, no AI assistant)')));
