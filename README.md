@@ -2,7 +2,7 @@
 
 Affective Lab is a web app for analyzing physiological signals for affective computing. Upload a CSV of recordings such as electrodermal activity (EDA) and heart rate (HR), and it:
 
-1. Suggests what each column holds (EDA, heart rate, beat intervals, SpO₂, temperature, labels and so on), using Claude or, in offline mode, column-name rules. You can correct every suggestion before running.
+1. Suggests what each column holds (EDA, heart rate, beat intervals, SpO₂, temperature, labels and so on), using a language model of your choice (through OpenRouter or Anthropic) or, in offline mode, column-name rules. You can correct every suggestion before running.
 2. Runs a Python pipeline (NeuroKit2, SciPy, scikit-learn) that extracts features and prepares plots, adapting to the recording's sampling rate.
 3. Shows the results in the browser, with notes on what the recording can and cannot support, and an optional chat assistant that answers questions about the computed metrics.
 
@@ -72,7 +72,7 @@ paper/                 Paper draft (LaTeX), figures and exported reports
 
 - Node.js 18 or later
 - Python 3.10 or later with `pandas`, `numpy`, `scipy`, `scikit-learn`, `neurokit2` and `cvxopt` (needed for cvxEDA); the launcher installs these into `.venv` automatically
-- Optionally, an Anthropic API key for LLM column suggestions and the chat assistant
+- Optionally, an OpenRouter or Anthropic API key for LLM column suggestions and the chat assistant (you can add it later in the app, or skip it)
 
 ## Manual setup (for developers)
 
@@ -91,7 +91,11 @@ pip install -r python/requirements.txt
 Optionally, create a `.env` file in the project root (it is git-ignored). It is only needed to turn on the AI features or to change settings:
 
 ```
-ANTHROPIC_API_KEY=your-key-here   # turns on LLM column suggestions and the chat assistant
+LLM_PROVIDER=openrouter           # openrouter, anthropic or off (default: whichever key is set)
+OPENROUTER_API_KEY=your-key-here  # one key for hundreds of models (openrouter.ai)
+ANTHROPIC_API_KEY=your-key-here   # or use Anthropic directly
+LLM_MODEL=openai/gpt-5.4-mini     # any model ID the provider offers (optional)
+LLM_DISABLED=1                    # turns the AI features off even if a key is set
 PORT=3000
 HOST=127.0.0.1                    # accept connections from this computer only (the launcher sets this)
 PYTHON=/path/to/python            # Python to run the analysis with (default: python3, or python on Windows)
@@ -99,9 +103,15 @@ PYTHON=/path/to/python            # Python to run the analysis with (default: py
 
 The launcher reads the same `.env` file.
 
+### AI settings in the app
+
+You do not need to edit `.env` to use the AI features. After installation, click **AI off** in the top right of the app, choose a provider (OpenRouter or Anthropic), paste your API key and type or pick a model. **Test and save** sends one short test request and saves the settings to `.env` only if it works. Choose **Off** to turn the AI features off again. Everything else works without a key.
+
+These settings can only be changed from the computer running Affective Lab. The key is stored in `.env` on that computer and is never shown again in full.
+
 ### Privacy and offline mode
 
-With an API key, the column names and first 5 rows of each upload are sent to Anthropic's API to suggest column types. Chat questions are sent too, together with the computed metrics. Raw signals are never sent.
+With an API key, the column names and first 5 rows of each upload are sent to the chosen provider (OpenRouter, which passes them to the model's host, or Anthropic) to suggest column types. Chat questions are sent too, together with the computed metrics. Raw signals are never sent.
 
 To keep all data on your server, leave out the API key or set `LLM_DISABLED=1`. Column types are then suggested from column-name rules, and the chat assistant is turned off. Use this mode for sensitive or clinical data.
 

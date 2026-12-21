@@ -1,0 +1,2179 @@
+[
+ {
+  "label": "Name rules (offline)",
+  "model": null,
+  "consistency": null,
+  "meanAccuracy": null,
+  "minAccuracy": null,
+  "maxAccuracy": null,
+  "meanMissed": null,
+  "meanWrongType": null,
+  "meanFalseSignal": null,
+  "meanFilesCorrect": null,
+  "failedCalls": null,
+  "total": 91,
+  "correct": 68,
+  "accuracy": 0.7472527472527473,
+  "filesCorrect": 13,
+  "files": 22,
+  "missed": 23,
+  "wrongType": 0,
+  "falseSignal": 0,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 1,
+    "recall": 0.7272727272727273,
+    "f1": 0.8421052631578948
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 0.8125,
+    "f1": 0.896551724137931
+   },
+   "hr": {
+    "support": 12,
+    "precision": 1,
+    "recall": 0.75,
+    "f1": 0.8571428571428571
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 0.6666666666666666,
+    "f1": 0.8
+   },
+   "eeg": {
+    "support": 3,
+    "precision": null,
+    "recall": 0,
+    "f1": 0
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 0.5,
+    "f1": 0.6666666666666666
+   },
+   "accel": {
+    "support": 7,
+    "precision": 1,
+    "recall": 0.5714285714285714,
+    "f1": 0.7272727272727273
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.5,
+    "f1": 0.6666666666666666
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.25806451612903225,
+    "recall": 1,
+    "f1": 0.41025641025641024
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 16,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 6
+   },
+   "eda": {
+    "time": 0,
+    "eda": 13,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 3
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 9,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 3
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 2,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 1
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 3
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 1,
+    "accel": 0,
+    "label": 0,
+    "unknown": 1
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 4,
+    "label": 0,
+    "unknown": 3
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 3,
+    "unknown": 3
+   },
+   "unknown": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 8
+   }
+  },
+  "failures": [
+   {
+    "case": "bare_axes",
+    "column": "t",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "bare_axes",
+    "column": "x",
+    "truth": "accel",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "bare_axes",
+    "column": "y",
+    "truth": "accel",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "bare_axes",
+    "column": "z",
+    "truth": "accel",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "rr_short",
+    "column": "sample",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "german",
+    "column": "Zeit",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "german",
+    "column": "Hautleitwert",
+    "truth": "eda",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "german",
+    "column": "Herzfrequenz",
+    "truth": "hr",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "spanish",
+    "column": "tiempo",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "spanish",
+    "column": "conductancia_piel",
+    "truth": "eda",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "spanish",
+    "column": "frecuencia_cardiaca",
+    "truth": "hr",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "lab_biopac_style",
+    "column": "min",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "lab_biopac_style",
+    "column": "CH1 EDA100C",
+    "truth": "eda",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "lab_biopac_style",
+    "column": "CH3 RSP100C",
+    "truth": "resp",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "lab_biopac_style",
+    "column": "CH4 EMG100C",
+    "truth": "emg",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "eeg_channels",
+    "column": "Fp1",
+    "truth": "eeg",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "eeg_channels",
+    "column": "Fp2",
+    "truth": "eeg",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "eeg_channels",
+    "column": "Cz",
+    "truth": "eeg",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "self_report",
+    "column": "valence_rating",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "self_report",
+    "column": "arousal_rating",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "ambiguous_sc",
+    "column": "t_s",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "ambiguous_sc",
+    "column": "HRbpm",
+    "truth": "hr",
+    "predicted": "unknown",
+    "kind": "missed"
+   }
+  ]
+ },
+ {
+  "label": "anthropic/claude-sonnet-5.5 (OpenRouter), run 1 of 3",
+  "model": "anthropic/claude-sonnet-5.5",
+  "consistency": 0.989010989010989,
+  "meanAccuracy": 0.9743589743589743,
+  "minAccuracy": 0.967032967032967,
+  "maxAccuracy": 0.978021978021978,
+  "meanMissed": 1,
+  "meanWrongType": 0,
+  "meanFalseSignal": 1.3333333333333333,
+  "meanFilesCorrect": 20,
+  "failedCalls": 0,
+  "total": 91,
+  "correct": 88,
+  "accuracy": 0.967032967032967,
+  "filesCorrect": 20,
+  "files": 22,
+  "missed": 1,
+  "wrongType": 0,
+  "falseSignal": 2,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 0.9565217391304348,
+    "recall": 1,
+    "f1": 0.9777777777777777
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "hr": {
+    "support": 12,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eeg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "accel": {
+    "support": 7,
+    "precision": 0.875,
+    "recall": 1,
+    "f1": 0.9333333333333333
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.8571428571428571,
+    "recall": 0.75,
+    "f1": 0.7999999999999999
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 22,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eda": {
+    "time": 0,
+    "eda": 16,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 12,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 3,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 3,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 2,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 7,
+    "label": 0,
+    "unknown": 0
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 5,
+    "unknown": 1
+   },
+   "unknown": {
+    "time": 1,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 1,
+    "label": 0,
+    "unknown": 6
+   }
+  },
+  "failures": [
+   {
+    "case": "ids_and_index",
+    "column": "Unnamed: 0",
+    "truth": "unknown",
+    "predicted": "time",
+    "kind": "non-signal analysed"
+   },
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "fitness_tracker",
+    "column": "steps",
+    "truth": "unknown",
+    "predicted": "accel",
+    "kind": "non-signal analysed"
+   }
+  ]
+ },
+ {
+  "label": "openai/gpt-5.4-mini (OpenRouter), run 1 of 3",
+  "model": "openai/gpt-5.4-mini",
+  "consistency": 0.989010989010989,
+  "meanAccuracy": 0.9743589743589743,
+  "minAccuracy": 0.967032967032967,
+  "maxAccuracy": 0.978021978021978,
+  "meanMissed": 1,
+  "meanWrongType": 0,
+  "meanFalseSignal": 1.3333333333333333,
+  "meanFilesCorrect": 19.666666666666668,
+  "failedCalls": 0,
+  "total": 91,
+  "correct": 89,
+  "accuracy": 0.978021978021978,
+  "filesCorrect": 20,
+  "files": 22,
+  "missed": 1,
+  "wrongType": 0,
+  "falseSignal": 1,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "hr": {
+    "support": 12,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eeg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "accel": {
+    "support": 7,
+    "precision": 0.875,
+    "recall": 1,
+    "f1": 0.9333333333333333
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 22,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eda": {
+    "time": 0,
+    "eda": 16,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 12,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 3,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 3,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 2,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 7,
+    "label": 0,
+    "unknown": 0
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 5,
+    "unknown": 1
+   },
+   "unknown": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 1,
+    "label": 0,
+    "unknown": 7
+   }
+  },
+  "failures": [
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "fitness_tracker",
+    "column": "steps",
+    "truth": "unknown",
+    "predicted": "accel",
+    "kind": "non-signal analysed"
+   }
+  ]
+ },
+ {
+  "label": "google/gemini-3.5-flash (OpenRouter), run 1 of 3",
+  "model": "google/gemini-3.5-flash",
+  "consistency": 1,
+  "meanAccuracy": 0.989010989010989,
+  "minAccuracy": 0.989010989010989,
+  "maxAccuracy": 0.989010989010989,
+  "meanMissed": 1,
+  "meanWrongType": 0,
+  "meanFalseSignal": 0,
+  "meanFilesCorrect": 21,
+  "failedCalls": 0,
+  "total": 91,
+  "correct": 90,
+  "accuracy": 0.989010989010989,
+  "filesCorrect": 21,
+  "files": 22,
+  "missed": 1,
+  "wrongType": 0,
+  "falseSignal": 0,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "hr": {
+    "support": 12,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eeg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "accel": {
+    "support": 7,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.8888888888888888,
+    "recall": 1,
+    "f1": 0.9411764705882353
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 22,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eda": {
+    "time": 0,
+    "eda": 16,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 12,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 3,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 3,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 2,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 7,
+    "label": 0,
+    "unknown": 0
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 5,
+    "unknown": 1
+   },
+   "unknown": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 8
+   }
+  },
+  "failures": [
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   }
+  ]
+ },
+ {
+  "label": "meta-llama/llama-3.3-70b-instruct (OpenRouter), run 1 of 3",
+  "model": "meta-llama/llama-3.3-70b-instruct",
+  "consistency": 0.989010989010989,
+  "meanAccuracy": 0.967032967032967,
+  "minAccuracy": 0.967032967032967,
+  "maxAccuracy": 0.967032967032967,
+  "meanMissed": 1,
+  "meanWrongType": 0,
+  "meanFalseSignal": 2,
+  "meanFilesCorrect": 19,
+  "failedCalls": 1,
+  "total": 91,
+  "correct": 88,
+  "accuracy": 0.967032967032967,
+  "filesCorrect": 19,
+  "files": 22,
+  "missed": 1,
+  "wrongType": 0,
+  "falseSignal": 2,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "hr": {
+    "support": 12,
+    "precision": 0.9230769230769231,
+    "recall": 1,
+    "f1": 0.9600000000000001
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eeg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "accel": {
+    "support": 7,
+    "precision": 0.875,
+    "recall": 1,
+    "f1": 0.9333333333333333
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.8571428571428571,
+    "recall": 0.75,
+    "f1": 0.7999999999999999
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 22,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eda": {
+    "time": 0,
+    "eda": 16,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 12,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 3,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 3,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 2,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 7,
+    "label": 0,
+    "unknown": 0
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 5,
+    "unknown": 1
+   },
+   "unknown": {
+    "time": 0,
+    "eda": 0,
+    "hr": 1,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 1,
+    "label": 0,
+    "unknown": 6
+   }
+  },
+  "failures": [
+   {
+    "case": "lab_biopac_style",
+    "column": "CH2 ECG100C",
+    "truth": "unknown",
+    "predicted": "hr",
+    "kind": "non-signal analysed"
+   },
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "fitness_tracker",
+    "column": "steps",
+    "truth": "unknown",
+    "predicted": "accel",
+    "kind": "non-signal analysed"
+   }
+  ]
+ },
+ {
+  "label": "qwen/qwen3.5-9b (OpenRouter), run 1 of 3",
+  "model": "qwen/qwen3.5-9b",
+  "consistency": 0.9340659340659341,
+  "meanAccuracy": 0.9450549450549449,
+  "minAccuracy": 0.9230769230769231,
+  "maxAccuracy": 0.967032967032967,
+  "meanMissed": 2.3333333333333335,
+  "meanWrongType": 0,
+  "meanFalseSignal": 2.6666666666666665,
+  "meanFilesCorrect": 19,
+  "failedCalls": 3,
+  "total": 91,
+  "correct": 88,
+  "accuracy": 0.967032967032967,
+  "filesCorrect": 20,
+  "files": 22,
+  "missed": 1,
+  "wrongType": 0,
+  "falseSignal": 2,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 0.9565217391304348,
+    "recall": 1,
+    "f1": 0.9777777777777777
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "hr": {
+    "support": 12,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eeg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "accel": {
+    "support": 7,
+    "precision": 0.875,
+    "recall": 1,
+    "f1": 0.9333333333333333
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.8571428571428571,
+    "recall": 0.75,
+    "f1": 0.7999999999999999
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 22,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eda": {
+    "time": 0,
+    "eda": 16,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 12,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 3,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 3,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 2,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 7,
+    "label": 0,
+    "unknown": 0
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 5,
+    "unknown": 1
+   },
+   "unknown": {
+    "time": 1,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 1,
+    "label": 0,
+    "unknown": 6
+   }
+  },
+  "failures": [
+   {
+    "case": "ids_and_index",
+    "column": "Unnamed: 0",
+    "truth": "unknown",
+    "predicted": "time",
+    "kind": "non-signal analysed"
+   },
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "fitness_tracker",
+    "column": "steps",
+    "truth": "unknown",
+    "predicted": "accel",
+    "kind": "non-signal analysed"
+   }
+  ]
+ },
+ {
+  "label": "mistralai/ministral-8b-2512 (OpenRouter), run 1 of 3",
+  "model": "mistralai/ministral-8b-2512",
+  "consistency": 1,
+  "meanAccuracy": 0.9010989010989011,
+  "minAccuracy": 0.9010989010989011,
+  "maxAccuracy": 0.9010989010989011,
+  "meanMissed": 6,
+  "meanWrongType": 0,
+  "meanFalseSignal": 3,
+  "meanFilesCorrect": 14,
+  "failedCalls": 0,
+  "total": 91,
+  "correct": 82,
+  "accuracy": 0.9010989010989011,
+  "filesCorrect": 14,
+  "files": 22,
+  "missed": 6,
+  "wrongType": 0,
+  "falseSignal": 3,
+  "perType": {
+   "time": {
+    "support": 22,
+    "precision": 0.9473684210526315,
+    "recall": 0.8181818181818182,
+    "f1": 0.8780487804878049
+   },
+   "eda": {
+    "support": 16,
+    "precision": 1,
+    "recall": 0.9375,
+    "f1": 0.967741935483871
+   },
+   "hr": {
+    "support": 12,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "ibi": {
+    "support": 5,
+    "precision": 0.8333333333333334,
+    "recall": 1,
+    "f1": 0.9090909090909091
+   },
+   "spo2": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "emg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "eeg": {
+    "support": 3,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "temp": {
+    "support": 4,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "resp": {
+    "support": 2,
+    "precision": 1,
+    "recall": 1,
+    "f1": 1
+   },
+   "accel": {
+    "support": 7,
+    "precision": 0.875,
+    "recall": 1,
+    "f1": 0.9333333333333333
+   },
+   "label": {
+    "support": 6,
+    "precision": 1,
+    "recall": 0.8333333333333334,
+    "f1": 0.9090909090909091
+   },
+   "unknown": {
+    "support": 8,
+    "precision": 0.45454545454545453,
+    "recall": 0.625,
+    "f1": 0.5263157894736842
+   }
+  },
+  "confusion": {
+   "time": {
+    "time": 18,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 4
+   },
+   "eda": {
+    "time": 0,
+    "eda": 15,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 1
+   },
+   "hr": {
+    "time": 0,
+    "eda": 0,
+    "hr": 12,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "ibi": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 5,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "spo2": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 3,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "emg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 3,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "eeg": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 3,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "temp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 4,
+    "resp": 0,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "resp": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 2,
+    "accel": 0,
+    "label": 0,
+    "unknown": 0
+   },
+   "accel": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 7,
+    "label": 0,
+    "unknown": 0
+   },
+   "label": {
+    "time": 0,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 0,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 0,
+    "label": 5,
+    "unknown": 1
+   },
+   "unknown": {
+    "time": 1,
+    "eda": 0,
+    "hr": 0,
+    "ibi": 1,
+    "spo2": 0,
+    "emg": 0,
+    "eeg": 0,
+    "temp": 0,
+    "resp": 0,
+    "accel": 1,
+    "label": 0,
+    "unknown": 5
+   }
+  },
+  "failures": [
+   {
+    "case": "generic_lowercase",
+    "column": "time",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "shimmer_style",
+    "column": "Shimmer_8665_GSR_Skin_Resistance_CAL",
+    "truth": "eda",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "lab_biopac_style",
+    "column": "CH2 ECG100C",
+    "truth": "unknown",
+    "predicted": "ibi",
+    "kind": "non-signal analysed"
+   },
+   {
+    "case": "ids_and_index",
+    "column": "Unnamed: 0",
+    "truth": "unknown",
+    "predicted": "time",
+    "kind": "non-signal analysed"
+   },
+   {
+    "case": "ids_and_index",
+    "column": "session",
+    "truth": "label",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "self_report",
+    "column": "time",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "fitness_tracker",
+    "column": "steps",
+    "truth": "unknown",
+    "predicted": "accel",
+    "kind": "non-signal analysed"
+   },
+   {
+    "case": "oxygen_words",
+    "column": "time",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   },
+   {
+    "case": "ecg_and_rr",
+    "column": "time",
+    "truth": "time",
+    "predicted": "unknown",
+    "kind": "missed"
+   }
+  ]
+ }
+]

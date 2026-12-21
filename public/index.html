@@ -144,13 +144,34 @@ tr:hover td{background:#f4f5ff}
 ::-webkit-scrollbar{width:4px;height:4px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:#d0d5e8;border-radius:3px}
+/* AI settings */
+.hdr-r{display:flex;align-items:center;gap:12px}
+.aibtn{background:#e8eaf6;border:1px solid #c5cae9;color:#1a237e;border-radius:16px;padding:5px 12px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit}
+.aibtn:hover{background:#c5cae9}
+.aibtn .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b0bec5;margin-right:6px;vertical-align:middle}
+.aibtn.on .dot{background:#43a047}
+.modal-bg{position:fixed;inset:0;background:rgba(20,26,60,.35);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:min(520px,92vw);max-height:90vh;overflow:auto;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.2);font-size:.8rem;color:#37474f}
+.modal h2{font-size:1rem;color:#1a237e;margin-bottom:6px}
+.modal label{display:block;font-weight:700;margin:12px 0 4px;color:#1a237e;font-size:.74rem}
+.modal input,.modal select{width:100%;padding:7px 9px;border:1px solid #c5cae9;border-radius:6px;font-size:.8rem;font-family:inherit}
+.modal .hint{font-size:.7rem;color:#78909c;margin-top:4px;line-height:1.45}
+.modal .row{display:flex;gap:8px;margin-top:16px}
+.modal .row .btn{margin-top:0}
+.modal .status{margin-top:10px;font-size:.74rem;line-height:1.45;white-space:pre-wrap}
+.modal .status.err{color:#c62828}.modal .status.ok{color:#2e7d32}
+.btn-grey{background:#eceff1;color:#37474f}.btn-grey:hover{background:#cfd8dc}
 </style>
 </head>
 <body>
 
 <div class="hdr">
-  <h1>🧠 Affective Lab <span class="badge">AI-POWERED</span></h1>
-  <span style="font-size:.7rem;color:#b0bec5">Physiological Signal Analysis</span>
+  <h1>🧠 Affective Lab</h1>
+  <div class="hdr-r">
+    <button class="aibtn" id="aiBtn" title="Turn the optional AI features on or off"><span class="dot"></span><span id="aiBtnTxt">AI off</span></button>
+    <span style="font-size:.7rem;color:#b0bec5">Physiological Signal Analysis</span>
+  </div>
 </div>
 
 <div class="layout">
@@ -221,6 +242,33 @@ tr:hover td{background:#f4f5ff}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<div class="modal-bg" id="aiModal">
+  <div class="modal" role="dialog" aria-labelledby="aiTitle">
+    <h2 id="aiTitle">AI settings (optional)</h2>
+    <div class="hint">Affective Lab works fully without AI: columns are recognised from their names and every analysis runs on this computer. Turning AI on adds suggested column types and the assistant that answers questions about your results.</div>
+    <label for="aiProv">AI service</label>
+    <select id="aiProv">
+      <option value="off">Off: nothing leaves this computer</option>
+      <option value="openrouter">OpenRouter: one key for many models (Claude, GPT, Gemini, Llama…)</option>
+      <option value="anthropic">Anthropic: Claude models</option>
+    </select>
+    <div id="aiFields">
+      <label for="aiKey">API key</label>
+      <input id="aiKey" type="password" autocomplete="off" placeholder="Paste your key">
+      <div class="hint" id="aiKeyHint"></div>
+      <label for="aiModel">Model</label>
+      <input id="aiModel" list="aiModels" autocomplete="off">
+      <datalist id="aiModels"></datalist>
+      <div class="hint" id="aiModelHint"></div>
+      <div class="hint"><b>What is sent when AI is on:</b> column names and the first 5 rows of each file you upload, and, if you use the assistant, your questions with the computed metrics. The full recording is never sent. The key is saved in the .env file on this computer.</div>
+    </div>
+    <div class="status" id="aiStatus"></div>
+    <div class="row">
+      <button class="btn btn-blue" id="aiSave">Test and save</button>
+      <button class="btn btn-grey" id="aiClose">Close</button>
+    </div>
+  </div>
+</div>
 <script>
 'use strict';
 
@@ -686,7 +734,7 @@ async function doUpload(file){
     if(!resp.ok||data.error){showErr('er1',data.error,data.detail);return;}
     SID=data.sessionId; CMAP=data.columnMap||{};
     (data.headers||[]).forEach(h=>{if(!(h in CMAP))CMAP[h]='unknown';});
-    MAPSRC=data.mappingSource||'llm'; MAPWARN=data.mappingWarning||''; CHAT_ON=data.chatEnabled!==false;
+    MAPSRC=data.mappingSource||'llm'; MAPWARN=data.mappingWarning||''; CHAT_ON=data.chatEnabled!==false; LLM_INFO=data.llm||{};
     refreshSigs();buildAnalysisList();showColBadges(CMAP);showPreview(data);
   }catch(e){hideSpin('sp1');showErr('er1','Upload failed: '+e.message);}
 }
@@ -695,7 +743,7 @@ const SIG_TYPES=['time','eda','hr','ibi','spo2','emg','eeg','temp','resp','accel
 const SIG_NAMES={time:'Time',eda:'EDA / GSR',hr:'Heart rate (BPM)',ibi:'Beat intervals (IBI/RR)',
   spo2:'SpO2',emg:'EMG',eeg:'EEG',temp:'Temperature',resp:'Respiration',accel:'Accelerometer',
   label:'Label / condition',unknown:'Ignore'};
-let MAPSRC='llm', MAPWARN='', CHAT_ON=true;
+let MAPSRC='llm', MAPWARN='', CHAT_ON=true, LLM_INFO={};
 
 function refreshSigs(){
   SIGS=[...new Set(Object.values(CMAP).filter(v=>v!=='unknown'&&v!=='time'&&v!=='label'))];
@@ -714,7 +762,7 @@ function showColBadges(cmap){
     row.appendChild(name);row.appendChild(sel);el.appendChild(row);
   });
   document.getElementById('mapNote').textContent = MAPSRC==='llm'
-    ? 'Suggested by Claude from the column names and first 5 rows, which were sent to Anthropic\'s API. Check each type and correct it if wrong.'
+    ? `Suggested by ${LLM_INFO.model||'the AI model'} from the column names and first 5 rows, which were sent to ${LLM_INFO.providerName||'the AI service'}. Check each type and correct it if wrong.`
     : 'Suggested from known column names (no data left this server). Check each type and correct it if wrong.';
   if(MAPWARN)document.getElementById('mapNote').textContent+=' '+MAPWARN;
   document.getElementById('colSec').style.display='block';
@@ -1579,10 +1627,10 @@ function openChat(){
   if(!CHAT_ON){
     document.getElementById('cinput').disabled=true;document.getElementById('csend').disabled=true;
     document.getElementById('cdot').classList.remove('on');
-    addMsg('s','The AI assistant is turned off on this server, so no data is sent to an outside service.');
+    addMsg('s','The AI assistant is off, so no data is sent to an outside service. To use it, open AI settings at the top right, add a key, then upload the file again.');
     return;
   }
-  addMsg('s','Analysis ready. The assistant answers from the computed metrics only. Its replies can be wrong and are not medical advice. Your questions and the metrics are sent to Anthropic\'s API.');
+  addMsg('s','Analysis ready. The assistant answers from the computed metrics only. Its replies can be wrong and are not medical advice. Your questions and the metrics are sent to '+(LLM_INFO.providerName||'the AI service')+' ('+(LLM_INFO.model||'?')+').');
   addMsg('a','Ready! Try:\n• "What do the SCL and SCR tell us?"\n• "Is the HRV significant?"\n• "Summarise the key findings."');
   document.getElementById('cinput').focus();
 }
@@ -1702,6 +1750,71 @@ function hideSpin(id){const el=document.getElementById(id);if(el)el.style.displa
 function hideEl(id){const el=document.getElementById(id);if(el)el.style.display='none';}
 function showErr(id,msg,detail){const el=document.getElementById(id);if(!el)return;el.textContent='❌ '+(msg||'Error')+(detail?'\n'+detail:'');el.style.display='block';}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+// ══════════════════════════════════════════════════════════════════
+// AI SETTINGS
+// ══════════════════════════════════════════════════════════════════
+let AI_CFG=null;
+const KEY_HELP={openrouter:'Create a key at openrouter.ai → Keys. You pay OpenRouter per use; some models are free.',
+  anthropic:'Create a key at console.anthropic.com → API keys.'};
+function aiPaint(cfg){
+  AI_CFG=cfg;
+  const b=document.getElementById('aiBtn');
+  b.classList.toggle('on',!!cfg.enabled);
+  document.getElementById('aiBtnTxt').textContent=cfg.enabled?`AI on · ${cfg.model}`:'AI off';
+}
+async function aiLoad(){
+  try{const r=await fetch('/settings/llm');if(!r.ok)throw 0;aiPaint(await r.json());}
+  catch(_){AI_CFG=null;document.getElementById('aiBtn').style.display='none';}   // not on this computer
+}
+function aiFields(){
+  const prov=document.getElementById('aiProv').value, on=prov!=='off';
+  document.getElementById('aiFields').style.display=on?'block':'none';
+  document.getElementById('aiSave').textContent=on?'Test and save':'Save';
+  if(!on||!AI_CFG)return;
+  const same=AI_CFG.provider===prov, saved=(AI_CFG.savedKeys||{})[prov];
+  document.getElementById('aiKey').value='';
+  document.getElementById('aiKeyHint').textContent=(saved?`A key ending in ${saved} is saved; leave this empty to keep it. `:'')+KEY_HELP[prov];
+  document.getElementById('aiModel').value=same&&AI_CFG.model?AI_CFG.model:AI_CFG.providers[prov].defaultModel;
+  const dl=document.getElementById('aiModels');dl.innerHTML='';
+  document.getElementById('aiModelHint').textContent=prov==='openrouter'?'Loading the list of models…':'For example claude-opus-4-5 or claude-sonnet-4-5.';
+  if(prov==='openrouter')fetch('/settings/llm/models').then(r=>r.json()).then(d=>{
+    if(!d.models){document.getElementById('aiModelHint').textContent='Type a model id from openrouter.ai/models.';return;}
+    dl.innerHTML=d.models.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    document.getElementById('aiModelHint').textContent=`${d.models.length} models available; start typing to search (e.g. "claude", "gpt", "llama").`;
+  }).catch(()=>{document.getElementById('aiModelHint').textContent='Type a model id from openrouter.ai/models.';});
+}
+function aiOpen(){
+  if(!AI_CFG)return;
+  document.getElementById('aiProv').value=AI_CFG.enabled?AI_CFG.provider:'off';
+  document.getElementById('aiStatus').textContent='';document.getElementById('aiStatus').className='status';
+  aiFields();document.getElementById('aiModal').classList.add('show');
+}
+async function aiSave(){
+  const st=document.getElementById('aiStatus'), btn=document.getElementById('aiSave');
+  const body={provider:document.getElementById('aiProv').value,apiKey:document.getElementById('aiKey').value,
+              model:document.getElementById('aiModel').value,test:true};
+  st.className='status';st.textContent=body.provider==='off'?'Saving…':'Sending a one-word test request…';btn.disabled=true;
+  try{
+    const r=await fetch('/settings/llm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'Save failed');
+    aiPaint(d);document.getElementById('aiKey').value='';
+    // The assistant follows the new setting at once; column mapping from the next upload
+    CHAT_ON=!!d.enabled;LLM_INFO={provider:d.provider,providerName:d.providerName,model:d.model};
+    if(SID&&!document.getElementById('chatPanel').classList.contains('hidden'))openChat();
+    btn.disabled=false;aiFields();
+    st.className='status ok';
+    st.textContent=d.enabled?`Saved. AI is on with ${d.model} via ${d.providerName}. The assistant uses it now; column suggestions start with the next file you upload.`:'Saved. AI is off; nothing leaves this computer.';
+  }catch(e){st.className='status err';st.textContent=e.message;}
+  btn.disabled=false;
+}
+document.getElementById('aiBtn').addEventListener('click',aiOpen);
+document.getElementById('aiClose').addEventListener('click',()=>document.getElementById('aiModal').classList.remove('show'));
+document.getElementById('aiModal').addEventListener('click',e=>{if(e.target.id==='aiModal')e.target.classList.remove('show');});
+document.getElementById('aiProv').addEventListener('change',aiFields);
+document.getElementById('aiSave').addEventListener('click',aiSave);
+aiLoad();
 </script>
 </body>
 </html>

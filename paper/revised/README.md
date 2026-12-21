@@ -28,6 +28,12 @@ python paper/revised/make_figures.py
 
 ## What changed
 
+### Fifth revision: language models for column mapping
+
+- **Evaluation (Section VII-D):** the red placeholder is replaced by results for six models through OpenRouter (Claude Sonnet 5.5, GPT-5.4 mini, Gemini 3.5 Flash, Llama 3.3 70B, Qwen3.5 9B, Ministral 8B), three runs each, with a new Table VI. All beat the offline rules (90.1 % to 98.9 % of columns vs 74.7 %), and none assigned a signal to the wrong signal type. Results: `benchmark/results/mapping_openrouter_2026-12/`.
+- **Architecture and privacy:** describe the in-app AI settings panel, OpenRouter and Anthropic as providers, and that OpenRouter passes the data on to the chosen model's host. The diagram node now says "LLM API".
+- **Future work:** small open-weight models already do well, so a local model would let the AI features run offline.
+
 ### Fourth revision: abstract and figures
 
 - **Abstract:** now states that beat-to-beat HRV uses adjacent beats only, and reports that joining across gaps would have inflated RMSSD by a median of 10 %. Trimmed elsewhere to keep its length.
@@ -68,7 +74,6 @@ python paper/revised/make_figures.py
 ## Still to do
 
 1. **Name the 10-day dataset** in Section VII-A, with its licence or data-use agreement (marked `TODO` in the source).
-2. **LLM column-mapping score:** run `node benchmark/mapping_benchmark.js --repeats 3` with `ANTHROPIC_API_KEY` set, and replace the red placeholder in Section VII-D.
-3. **Test the Windows and macOS launchers** on clean machines before submission; only the Linux launcher has been tested so far (marked `TODO` in the Limitations).
-4. **Optional: an AI-assistant figure.** With an API key you could add screenshots of the assistant answering questions; the paper describes the assistant but no longer shows it.
-5. **Check the page limit** of the target venue. This version is about 8.3 pages plus 2.5 pages of references; the ACII version was 8 pages in total.
+2. **Test the Windows and macOS launchers** on clean machines before submission; only the Linux launcher has been tested so far (marked `TODO` in the Limitations).
+3. **Optional: an AI-assistant figure.** With an API key you could add screenshots of the assistant answering questions; the paper describes the assistant but no longer shows it.
+4. **Check the page limit** of the target venue. This version is 12 pages including about 2.5 pages of references; the ACII version was 8 pages in total.

@@ -6,8 +6,8 @@ const { v4: uuidv4 } = require('uuid');
 const path     = require('path');
 const fs       = require('fs');
 const { spawn }= require('child_process');
-const Anthropic= require('@anthropic-ai/sdk');
-const { SIGNAL_TYPES, ruleDetectColumns, claudeDetectColumns } = require('./lib/columnMapping');
+const { SIGNAL_TYPES, ruleDetectColumns, llmDetectColumns } = require('./lib/columnMapping');
+const llm      = require('./lib/llm');
 
 const app    = express();
 const PORT   = process.env.PORT || 3000;
@@ -15,10 +15,10 @@ const PORT   = process.env.PORT || 3000;
 const HOST   = process.env.HOST || undefined;
 // The launcher points PYTHON at its own virtual environment
 const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-// The LLM is optional. Set LLM_DISABLED=1 (or leave out the API key) to keep
-// all data on this server: column mapping then uses name rules and chat is off.
-const LLM_ENABLED = !!process.env.ANTHROPIC_API_KEY && process.env.LLM_DISABLED !== '1';
-const client = LLM_ENABLED ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }) : null;
+// The LLM is optional (see lib/llm.js). With no key, or LLM_DISABLED=1, all
+// data stays on this computer: column mapping uses name rules and chat is off.
+// Settings can be changed while the app runs, from its AI settings panel.
+const llmConfig = () => llm.getConfig();
 
 
 app.use(cors());
@@ -96,9 +96,10 @@ app.post('/upload', (req, res, next) => {
   }
 
   let columnMap, mappingSource = 'rules', mappingWarning;
-  if (LLM_ENABLED) {
+  const cfg = llmConfig();
+  if (cfg.enabled) {
     try {
-      columnMap = await claudeDetectColumns(client, headers, allRows.slice(0, 5));
+      columnMap = await llmDetectColumns(headers, allRows.slice(0, 5));
       mappingSource = 'llm';
     } catch (e) {
       mappingWarning = `LLM column detection failed (${e.message}); used name rules instead.`;
@@ -109,7 +110,8 @@ app.post('/upload', (req, res, next) => {
   sessions[sessionId] = { inputPath, headers, columnMap, rows: allRows.length, history: [], lastUsed: Date.now() };
 
   res.json({
-    sessionId, headers, columnMap, mappingSource, mappingWarning, chatEnabled: LLM_ENABLED,
+    sessionId, headers, columnMap, mappingSource, mappingWarning, chatEnabled: cfg.enabled,
+    llm: { provider: cfg.provider, providerName: cfg.providerName, model: cfg.model },
     totalRows: allRows.length,
     previewRows: allRows.slice(0, 10)
   });
@@ -186,7 +188,7 @@ app.post('/chat', async (req, res) => {
   const { sessionId, message } = req.body;
   if (!sessionId || !message) return res.status(400).json({ error: 'Missing fields' });
 
-  if (!LLM_ENABLED) return res.status(503).json({ error: 'The AI assistant is turned off on this server.' });
+  if (!llmConfig().enabled) return res.status(503).json({ error: 'The AI assistant is turned off. Add a key in AI settings to use it.' });
 
   const session = getSession(sessionId);
   if (!session) return res.status(404).json({ error: 'Session not found' });
@@ -209,11 +211,7 @@ Cross-signal correlations: ${JSON.stringify(session.crossPlots?.correlation || {
   session.history.push({ role: 'user', content: message });
 
   try {
-    const msg = await client.messages.create({
-      model: 'claude-opus-4-5', max_tokens: 1024,
-      system, messages: session.history
-    });
-    const reply = msg.content[0].text;
+    const reply = await llm.complete({ system, messages: session.history, maxTokens: 4096 });
     session.history.push({ role: 'assistant', content: reply });
     if (session.history.length > 40) session.history = session.history.slice(-40);
     res.json({ reply });
@@ -224,5 +222,59 @@ Cross-signal correlations: ${JSON.stringify(session.crossPlots?.correlation || {
   }
 });
 
-app.listen(PORT, HOST, () => console.log(`🧠 Affective Lab → http://localhost:${PORT}` +
-  (LLM_ENABLED ? '' : '  (LLM off: rule-based column mapping, no AI assistant)')));
+// ─── AI settings (this computer only) ────────────────────────────────────────
+// Keys are written to .env next to the app. These routes refuse requests from
+// other machines, so a server shared on a network cannot be reconfigured.
+function localOnly(req, res, next) {
+  const ip = req.socket.remoteAddress || '';
+  if (['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) return next();
+  res.status(403).json({ error: 'AI settings can only be changed on the computer running Affective Lab.' });
+}
+
+app.get('/settings/llm', localOnly, (req, res) => {
+  res.json({ ...llmConfig(), providers: Object.fromEntries(
+    Object.entries(llm.PROVIDERS).map(([k, p]) => [k, { name: p.name, defaultModel: p.defaultModel }])) });
+});
+
+app.get('/settings/llm/models', localOnly, async (req, res) => {
+  try { res.json({ models: await llm.listModels() }); }
+  catch (e) { res.status(502).json({ error: 'Could not load the model list', detail: e.message }); }
+});
+
+// Body: { provider: 'off'|'openrouter'|'anthropic', apiKey?, model?, test? }
+// An empty apiKey keeps the saved one. test: true checks the key and model
+// with a one-word request before saving.
+app.post('/settings/llm', localOnly, async (req, res) => {
+  const { provider, apiKey, model, test } = req.body || {};
+  if (provider === 'off') {
+    llm.saveEnv({ LLM_PROVIDER: 'off' });
+    return res.json(llmConfig());
+  }
+  const p = llm.PROVIDERS[provider];
+  if (!p) return res.status(400).json({ error: `Unknown provider "${provider}"` });
+  const key = (apiKey || '').trim() || process.env[p.keyVar];
+  if (!key) return res.status(400).json({ error: `Paste your ${p.name} API key first.` });
+  if (/\s/.test(key)) return res.status(400).json({ error: 'The key contains spaces; copy it again.' });
+  const chosen = (model || '').trim() || p.defaultModel;
+
+  if (test) {
+    const saved = process.env[p.keyVar];
+    process.env[p.keyVar] = key;
+    try {
+      await llm.complete({ provider, model: chosen, maxTokens: 2048,
+                           messages: [{ role: 'user', content: 'Reply with the word OK.' }] });
+    } catch (e) {
+      if (saved === undefined) delete process.env[p.keyVar]; else process.env[p.keyVar] = saved;
+      return res.status(400).json({ error: `The test request failed: ${e.message}` });
+    }
+  }
+  llm.saveEnv({ LLM_PROVIDER: provider, [p.keyVar]: key, LLM_MODEL: chosen, LLM_DISABLED: '' });
+  res.json(llmConfig());
+});
+
+app.listen(PORT, HOST, () => {
+  const cfg = llmConfig();
+  console.log(`🧠 Affective Lab → http://localhost:${PORT}` + (cfg.enabled
+    ? `  (AI on: ${cfg.model} via ${cfg.providerName})`
+    : '  (AI off: rule-based column mapping, no AI assistant)'));
+});

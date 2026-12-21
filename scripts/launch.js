@@ -145,16 +145,17 @@ function setupNode() {
 
 // ── AI features ─────────────────────────────────────────────────────────────
 // Mirrors server.js: the LLM is on only with an API key and without LLM_DISABLED=1
-function llmEnabled() {
+// Read .env the same way the server does (lib/llm.js decides what is on)
+function llmConfig() {
   const env = { ...process.env };
   const envFile = path.join(ROOT, '.env');
   if (fs.existsSync(envFile)) {
     for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
-      const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+      const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/);
       if (m && !(m[1] in process.env)) env[m[1]] = m[2].replace(/^["']|["']$/g, '');
     }
   }
-  return !!env.ANTHROPIC_API_KEY && env.LLM_DISABLED !== '1';
+  return require(path.join(ROOT, 'lib', 'llm.js')).getConfig(env);
 }
 
 // ── Start ───────────────────────────────────────────────────────────────────
@@ -204,7 +205,10 @@ async function main() {
   const server = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, PYTHON: VENV_PY, HOST: '127.0.0.1', PORT: String(port) },
+    env: { ...process.env, PYTHON: VENV_PY, HOST: '127.0.0.1', PORT: String(port),
+           // behind a proxy (e.g. a university network) let the optional AI calls use it
+           ...(process.env.HTTPS_PROXY || process.env.https_proxy
+             ? { NODE_USE_ENV_PROXY: '1', NODE_NO_WARNINGS: '1' } : {}) },
   });
   server.on('exit', code => process.exit(code ?? 0));
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => server.kill(sig));
@@ -217,12 +221,15 @@ async function main() {
   }
   say('');
   say(`✔ Affective Lab is running at ${url}`);
-  if (llmEnabled()) {
-    say('  AI features are ON: column names, the first 5 rows of each file and the computed');
-    say('  results are sent to Anthropic. To keep everything on this computer, add');
-    say('  LLM_DISABLED=1 to the .env file and restart.');
+  const ai = llmConfig();
+  if (ai.enabled) {
+    say(`  AI features are ON (${ai.model} via ${ai.providerName}): column names, the first 5`);
+    say('  rows of each file and the computed results are sent to that service.');
+    say('  To keep everything on this computer, open "AI settings" in the app and choose Off.');
   } else {
     say('  Your files stay on this computer (AI features are off).');
+    say('  Optional: to get AI column suggestions and the assistant, click "AI off" at the');
+    say('  top right of the app and add an OpenRouter or Anthropic key. You can skip this.');
   }
   say('  Keep this window open while you use it. Close it (or press Ctrl+C) to stop.');
   openUrl(url);

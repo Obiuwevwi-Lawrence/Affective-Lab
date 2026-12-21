@@ -79,7 +79,12 @@ node benchmark/mapping_benchmark.js
 ```
 
 - It always scores the offline name rules.
-- It also scores the Claude detector when `ANTHROPIC_API_KEY` is set. That sends each case's headers and 5 sample rows to Anthropic's API, as the server does. Use `--repeats N` to measure how consistent the LLM is across runs, `--model` to choose the model, and `--no-llm` to skip it.
+- It also scores the LLM detector when an API key is set (`OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY`, in the environment or `.env`). That sends each case's headers and 5 sample rows to the provider, as the server does. Use `--provider openrouter|anthropic` to choose the provider, `--model id1,id2,...` to compare several models in one run, `--repeats N` to measure how consistent each model is across runs, and `--no-llm` to skip it.
+
+```bash
+node benchmark/mapping_benchmark.js --provider openrouter --repeats 3 \
+  --model anthropic/claude-sonnet-5.5,openai/gpt-5.4-mini,meta-llama/llama-3.3-70b-instruct
+```
 - `mapping_cases.json` holds 22 hand-made cases (91 columns) styled after common devices and datasets. They include units in names, long device-style names, German and Spanish names, bare axis names, EEG electrode names and columns that should be ignored. The sample values are synthetic.
 - To score real files, put them in a folder with a `truth.json` that maps each file name to `{ "column": "type" }`, then run with `--csv-dir that_folder`. Columns missing from `truth.json` count as `unknown`.
 

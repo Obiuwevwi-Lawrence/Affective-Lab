@@ -394,7 +394,7 @@ visualisation and export.
 % ── LLM node ────────────────────────────────────────────────────────────────
 \node[draw, rounded corners=4pt, minimum width=2.20cm, minimum height=1.30cm,
       fill=tierviolet, draw=tiervioletborder,
-      right=1.20cm of t2] (llm) {Claude API\\(optional;\\offline rules\\otherwise)};
+      right=1.20cm of t2] (llm) {LLM API\\(optional;\\offline rules\\otherwise)};
 
 % forward
 \coordinate (fA) at ($(s3.east)+(0, 0.50)$);
@@ -454,7 +454,13 @@ rules match tokens in the column name (for example
 \texttt{gsr}, \texttt{bpm} or \texttt{rr\_ms}) and never send
 data off the server. When an API key is configured, an LLM
 classifies the columns from their names and the first five
-rows. Either way, the result is shown as a set of drop-down
+rows. Users choose the provider and model in an in-app
+settings panel after installation, or skip it: OpenRouter
+gives one key access to models from many developers,
+including open-weight ones, and Anthropic's API can be used
+directly. The panel sends one test request before saving, and
+it only accepts changes from the computer running the
+application. Either way, the result is shown as a set of drop-down
 menus that the user can correct before analysis, and the
 server only accepts types from the fixed list. A column the
 rules cannot classify is left as \emph{unknown} rather than
@@ -774,7 +780,8 @@ the offline name rules. Researchers working under ethics
 approvals that forbid third-party processing can therefore use
 the whole analysis pipeline offline. When the LLM is enabled,
 users should check that sending headers, a few sample rows and
-summary metrics to the provider is compatible with their
+summary metrics to the provider (and, through OpenRouter, to
+the host of the chosen model) is compatible with their
 consent forms and data-protection obligations.
 
 The platform makes no clinical or emotional claims about the
@@ -1044,10 +1051,51 @@ columns correctly and 13 of 22 files completely; all 23 errors
 were missed signals, with no wrong types and no non-signal
 columns analysed. The rules are thus conservative: they leave
 the user a correction to make, but never start a wrong analysis.
-% TODO: run `node benchmark/mapping_benchmark.js --repeats 3` with
-% ANTHROPIC_API_KEY set and report the LLM detector here.
-\textcolor{red}{[LLM detector: accuracy, files fully correct and
-error types over three repeats, to be added.]}
+We then scored the LLM detector with six models reached
+through OpenRouter, from large commercial models to small
+open-weight ones, using the prompt the application sends, three
+times each (Table~\ref{tab:mapping}). All six labelled more
+columns correctly than the rules, from 90.1\% for an 8-billion-%
+parameter model to 98.9\%, and no model ever assigned a signal
+to the wrong signal type. Their errors were of two other kinds.
+Every model missed the \texttt{session} column, a condition
+label written as numbers, and Ministral also left every plain
+\texttt{time} header unknown by answering ``timestamp'', which
+is not one of the allowed types. Most non-signal errors were a
+\texttt{steps} count taken as acceleration, a row index taken as
+time, or a raw ECG column taken as beat intervals or heart rate;
+the platform has no ECG type, and the drop-down shows such a
+choice before anything is run. The larger models gave the same
+answer for 99--100\% of columns across runs. When a call failed
+(4 of 396, from malformed JSON or a reasoning model using its
+whole output budget), the application falls back to the name
+rules, as the benchmark did. On this test set, then, the LLM
+turns most of the corrections the rules leave to the user into
+correct suggestions without adding wrong analyses, and even
+small, inexpensive models help.
+
+\begin{table}[t]
+\centering
+\caption{Column mapping on 22 test files (91 columns). Language
+models were run three times; accuracy is the mean [min, max].
+No method assigned a signal to the wrong signal type.}
+\label{tab:mapping}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Method & Columns correct (\%) & Files & Missed & Non-signal \\
+\midrule
+Name rules (offline)   & 74.7               & 13   & 23  & 0   \\
+Gemini 3.5 Flash       & 98.9 [98.9, 98.9]  & 21.0 & 1.0 & 0.0 \\
+Claude Sonnet 5.5      & 97.4 [96.7, 97.8]  & 20.0 & 1.0 & 1.3 \\
+GPT-5.4 mini           & 97.4 [96.7, 97.8]  & 19.7 & 1.0 & 1.3 \\
+Llama 3.3 70B          & 96.7 [96.7, 96.7]  & 19.0 & 1.0 & 2.0 \\
+Qwen3.5 9B             & 94.5 [92.3, 96.7]  & 19.0 & 2.3 & 2.7 \\
+Ministral 8B           & 90.1 [90.1, 90.1]  & 14.0 & 6.0 & 3.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Discussion}
 \label{sec:discussion}
@@ -1155,9 +1203,10 @@ installation a single step. Further work includes extending the
 agreement evaluation to Ledalab and Kubios HRV, to chest ECG and
 finger EDA, and to ambulatory data; evaluating column
 recognition on real device exports; and adding stimulus markers
-so that event-related SCRs and latencies can be computed. Local
-open-weight language models would let the optional AI features
-also run without sending any data off the computer.
+so that event-related SCRs and latencies can be computed. Because
+small open-weight models already mapped most columns correctly,
+running such a model locally would let the optional AI features
+work without sending any data off the computer.
 
 
 \section{Conclusion}
