@@ -28,6 +28,12 @@ python paper/revised/make_figures.py
 
 ## What changed
 
+### Sixth revision: AI-assistant figure
+
+- **New Fig. 4** (`figures/app_assistant.png`): the assistant (Claude Sonnet 5.5 through OpenRouter) answering "Was this person stressed during the recording?" about the Fig. 1 recording. It quotes the computed metrics, flags the HRV estimated from averaged heart rate, and declines to say what the person felt. Every quoted number was checked against the computed metrics. The full exchange is in `figures/app_assistant.txt`.
+- Recapture with `node paper/revised/capture_screenshots.js --assistant` while the app runs with an AI key. Replies come from the live model, so the wording changes from run to run.
+- **App fix:** indented sub-lists in assistant replies now render as bullets.
+
 ### Fifth revision: language models for column mapping
 
 - **Evaluation (Section VII-D):** the red placeholder is replaced by results for six models through OpenRouter (Claude Sonnet 5.5, GPT-5.4 mini, Gemini 3.5 Flash, Llama 3.3 70B, Qwen3.5 9B, Ministral 8B), three runs each, with a new Table VI. All beat the offline rules (90.1 % to 98.9 % of columns vs 74.7 %), and none assigned a signal to the wrong signal type. Results: `benchmark/results/mapping_openrouter_2026-12/`.
@@ -75,5 +81,4 @@ python paper/revised/make_figures.py
 
 1. **Name the 10-day dataset** in Section VII-A, with its licence or data-use agreement (marked `TODO` in the source).
 2. **Test the Windows and macOS launchers** on clean machines before submission; only the Linux launcher has been tested so far (marked `TODO` in the Limitations).
-3. **Optional: an AI-assistant figure.** With an API key you could add screenshots of the assistant answering questions; the paper describes the assistant but no longer shows it.
-4. **Check the page limit** of the target venue. This version is 12 pages including about 2.5 pages of references; the ACII version was 8 pages in total.
+3. **Check the page limit** of the target venue. This version is 12 pages including about 2.5 pages of references; the ACII version was 8 pages in total.

@@ -1676,10 +1676,10 @@ function mdToHtml(text){
     // HR
     if(/^---+$/.test(raw.trim())){closeList();html+='<hr style="border:none;border-top:1px solid #e0e4f0;margin:.5em 0">';continue;}
     // Ordered list
-    const olm=l.match(/^\d+\.\s+(.*)/);
+    const olm=l.match(/^\s*\d+\.\s+(.*)/);
     if(olm){if(!inOl){if(inUl){html+='</ul>';inUl=false;}html+='<ol style="margin:.2em 0 .2em 1.2em;padding:0">';inOl=true;}html+=`<li>${inline(olm[1])}</li>`;continue;}
     // Unordered list
-    const ulm=l.match(/^[-*•]\s+(.*)/);
+    const ulm=l.match(/^\s*[-*•]\s+(.*)/);
     if(ulm){if(!inUl){if(inOl){html+='</ol>';inOl=false;}html+='<ul style="margin:.2em 0 .2em 1.2em;padding:0">';inUl=true;}html+=`<li>${inline(ulm[1])}</li>`;continue;}
     closeList();
     // Blank line → paragraph break

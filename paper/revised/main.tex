@@ -731,7 +731,22 @@ sampling-rate or signal-quality caveat that applies, to treat
 proxy HRV and the emotion views as exploratory, and never to
 offer a diagnosis. Its answers are therefore a guided reading
 of the computed outputs, not an independent scientific
-interpretation.
+interpretation. Fig.~\ref{fig:assistant} shows a typical
+exchange: asked whether the person in Fig.~\ref{fig:screenshot}
+was stressed, the assistant quotes the computed metrics, warns
+that the stress index rests on HRV estimated from averaged heart
+rate, and declines to say what the person felt.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/app_assistant.png}
+\caption{The optional AI assistant (Claude Sonnet 5.5 through
+OpenRouter) answering a question about the recording in
+Fig.~\ref{fig:screenshot}. Every number it quotes is a computed
+metric. The full exchange, which began with a request for a
+summary, is in the repository.}
+\label{fig:assistant}
+\end{figure}
 
 
 \subsection{Export Functions}

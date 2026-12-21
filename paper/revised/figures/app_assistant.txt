@@ -1,0 +1,55 @@
+cm s: Analysis ready. The assistant answers from the computed metrics only. Its replies can be wrong and are not medical advice. Your questions and the metrics are sent to OpenRouter (anthropic/claude-sonnet-5.5).
+
+cm a: Ready! Try:
+
+"What do the SCL and SCR tell us?"
+"Is the HRV significant?"
+"Summarise the key findings."
+
+cm u: Summarise the key findings.
+
+cm a: Key findings
+
+EDA (validity: full, cvxEDA decomposition, 20 min)
+
+Tonic level: SCL mean was 0.430 (range 0.367 to 0.462, SD 0.021), so it was fairly stable. Mean EDA was 0.432. Units were not given.
+Phasic activity: 14 SCRs were detected (0.7 per minute, amplitude threshold 0.01). Mean amplitude was 0.021 and the maximum 0.060, so most responses were small. Mean rise time was 2.04 s and mean recovery 1.64 s.
+Timing: The mean inter-peak interval was 52.4 s with an SD of 105.1 s, so the responses were irregularly spaced, probably clustered with some long gaps.
+Context: No stimulus markers were available, so all SCRs are non-specific and latency was not computed.
+Arousal index: 0.2333. This is an exploratory proxy from simple rules, not a validated measure.
+
+Heart rate
+
+Level and range: Mean HR was 76.6 bpm (range 67.22 to 84.4, span 17.18). Mean RR was 784.3 ms.
+HRV caveat: HRV is hr_derived. RR intervals were estimated as 60000/HR from averaged heart rate, not measured beat to beat. All HRV values below are approximations and are not comparable to ECG or PPG HRV.
+RMSSD 0.345, SDNN 31.28, NN50 and pNN50 both 0.
+LF/HF 78.5, Poincaré SD1 0.244, SD2 44.2, sample entropy 0.027, DFA α 1.84.
+Interpretation: These values look like a very smooth, slowly varying signal (near-zero short-term variability, extreme LF/HF, high DFA α). They probably reflect how the HR was averaged rather than physiology, so I would not interpret them physiologically.
+Stress index: 0.9965. This is also an exploratory proxy built on the approximated RR data, so treat it with particular caution.
+
+Cross-signal
+
+EDA and HR correlate at r = -0.148, a weak negative relationship. I wouldn't read much into it.
+
+Suggestions
+
+Map an IBI/RR column if one exists, to get standard HRV.
+Add stimulus or event markers if you want to separate stimulus-linked SCRs from non-specific ones.
+
+cm u: Was this person stressed during the recording?
+
+cm a: I can't tell from these data whether this person was stressed. The metrics don't support that conclusion, and I can't say what someone felt.
+
+What the data show
+
+Stress index (0.9965): This is an exploratory proxy from simple rules, not a validated measure. It is computed from HRV values that are approximations (hr_derived, RR estimated as 60000/HR from averaged heart rate). Those values look unusually smooth (RMSSD 0.345, LF/HF 78.5), so I would not rely on this number.
+Arousal index (0.2333): This is also an exploratory proxy. I don't know its scale, so I can't say how low or high that is. It does fit the EDA picture below.
+EDA: SCL was stable (mean 0.430, SD 0.021), with 14 SCRs at 0.7 per minute and mostly small amplitudes (mean 0.021). That looks like modest phasic activity, but I have no baseline or comparison condition to say what is high or low.
+HR: Mean 76.6 bpm, range 67.22 to 84.4. Without a resting baseline or context, I can't interpret this as stress or not.
+Cross-signal: EDA and HR correlate weakly (r = -0.148), so they don't clearly point the same way.
+
+Bottom line
+The two proxies point in different directions, and the one suggesting high stress rests on the weaker data. With no stimulus markers, no baseline, and no beat-to-beat RR, I can't say anything about stress.
+
+To get further, you would need a baseline or condition comparison, event markers, and a mapped IBI/RR column. For any health-related question, a qualified professional is the right person to ask.
+
