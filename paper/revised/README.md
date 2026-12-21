@@ -4,13 +4,21 @@
 
 ## Build
 
-Put your existing figures in `figures/` (`affective lab.png`, `hr.png`, `scr.png`), then:
+All figures are in `figures/`, so the paper builds as it is:
 
 ```bash
 pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
 
-`main_preview.pdf` was built with grey placeholders for those three screenshots.
+`main_preview.pdf` is the result.
+
+The three app screenshots (`app_interface.png`, `app_hrv_ibi.png`, `app_eda_lowrate.png`) show the current version on WESAD subject S10. To recapture them, build the study files, start the app and run the capture script:
+
+```bash
+python3 study/prepare_study_files.py "<folder with S*_E4_Data>"
+PORT=3055 HOST=127.0.0.1 node server.js
+node paper/revised/capture_screenshots.js
+```
 
 `figures/bland_altman_eda.pdf` is generated from the benchmark results:
 
@@ -19,6 +27,11 @@ python paper/revised/make_figures.py
 ```
 
 ## What changed
+
+### Fourth revision: abstract and figures
+
+- **Abstract:** now states that beat-to-beat HRV uses adjacent beats only, and reports that joining across gaps would have inflated RMSSD by a median of 10 %. Trimmed elsewhere to keep its length.
+- **Figures:** the three screenshots were grey placeholders. Fig. 1 is now the real interface; the old AI-assistant figure (Fig. 3) is replaced by the app's validity notes for beat intervals with gaps and for EDA at 0.5 Hz, because AI answers could not be captured without an API key.
 
 ### Third revision: gaps in beat data
 
@@ -54,8 +67,8 @@ python paper/revised/make_figures.py
 
 ## Still to do
 
-1. **Recapture `hr.png` and `scr.png`.** The old screenshots show SCR results and clinical wording ("healthy autonomic balance") that the current version no longer produces. The new captions describe what it does produce.
-2. **Name the 10-day dataset** in Section VII-A, with its licence or data-use agreement (marked `TODO` in the source).
-3. **LLM column-mapping score:** run `node benchmark/mapping_benchmark.js --repeats 3` with `ANTHROPIC_API_KEY` set, and replace the red placeholder in Section VII-D.
-4. **Test the Windows and macOS launchers** on clean machines before submission; only the Linux launcher has been tested so far (marked `TODO` in the Limitations).
+1. **Name the 10-day dataset** in Section VII-A, with its licence or data-use agreement (marked `TODO` in the source).
+2. **LLM column-mapping score:** run `node benchmark/mapping_benchmark.js --repeats 3` with `ANTHROPIC_API_KEY` set, and replace the red placeholder in Section VII-D.
+3. **Test the Windows and macOS launchers** on clean machines before submission; only the Linux launcher has been tested so far (marked `TODO` in the Limitations).
+4. **Optional: an AI-assistant figure.** With an API key you could add screenshots of the assistant answering questions; the paper describes the assistant but no longer shows it.
 5. **Check the page limit** of the target venue. This version is about 8.3 pages plus 2.5 pages of references; the ACII version was 8 pages in total.

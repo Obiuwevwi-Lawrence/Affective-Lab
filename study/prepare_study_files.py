@@ -13,6 +13,7 @@ Outputs (in --out, default study/files/, which is gitignored):
   IBI_A.csv, IBI_B.csv     time (s), ibi_ms, same 20 minutes
   EDA_lowrate.csv          EDA A resampled to 0.5 Hz (Task 4)
   HR_only.csv              time (s), hr (bpm) at 1 Hz for window A (Task 5)
+  EDA_HR_A.csv             time, eda, hr at 4 Hz for window A (paper Fig. 1)
   windows.json             which subject and window each letter is
 
 Usage:
@@ -86,6 +87,11 @@ def extract(folder, w0, out, letter):
         hseg = hr[max(j0, 0):j1]
         pd.DataFrame({'time': np.arange(len(hseg)) / hr_fs, 'hr': hseg}).to_csv(
             out / 'HR_only.csv', index=False)
+        # Paper Fig. 1: EDA with heart rate interpolated onto the EDA clock.
+        hr_t = (np.arange(len(hr)) / hr_fs) - off
+        pd.DataFrame({'time': np.round(t, 3), 'eda': seg,
+                      'hr': np.round(np.interp(w0 + t, hr_t, hr), 2)}).to_csv(
+            out / 'EDA_HR_A.csv', index=False)
 
 
 def main():

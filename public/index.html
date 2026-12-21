@@ -793,6 +793,7 @@ function showResults(res){
   if(m.hr?.hr_variability_note)notes.push(['HRV',m.hr.hr_variability_note]);
   if(m.hr?.ibi_error)notes.push(['HRV',m.hr.ibi_error]);
   if(m.hr?.hrv_source==='ibi')notes.push(['HRV',`Computed from ${m.hr.ibi_count} measured beat intervals (${m.hr.ibi_removed} removed as artefacts).`]);
+  if(m.hr?.ibi_gap_note)notes.push(['HRV',m.hr.ibi_gap_note]);
   if(notes.length){
     const nd=document.createElement('div');nd.className='notice mrow';nd.style.display='block';
     nd.innerHTML=notes.map(([k,t])=>`<div><b>${esc(k)}:</b> ${esc(t)}</div>`).join('');

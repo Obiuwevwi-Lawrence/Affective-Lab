@@ -54,7 +54,7 @@ Multimodal Physiological Signal Analysis}
 % ABSTRACT ,  systems framing, 3 research contributions, feasibility demo
 % ─────────────────────────────────────────────────────────────────────────────
 \begin{abstract}
-Electrodermal activity (EDA) and heart rate variability (HRV) are central to affective computing, but analysing them usually means writing Python or MATLAB code or paying for commercial software. This excludes many students, new researchers and occasional users who cannot program and cannot justify a licence. We present \textit{Affective Lab}, a free, open-source application that runs on the user's own computer and takes physiological CSV files to EDA and HRV metrics, interactive plots and PDF/CSV reports without any coding. A double-click launcher installs and starts it; the user then works entirely in a web browser, and recordings never leave the computer unless optional AI features are enabled. The platform recognises columns automatically and withholds metrics that a file's sampling rate cannot support. Because novice users cannot check the code themselves, we tested whether its results match established tools. On the wrist data of all 15 WESAD subjects, Affective Lab agreed with BioSPPy with a median within-subject concordance correlation coefficient (CCC) of 0.97 for skin conductance level and 0.89 for SCR count, higher than the agreement between NeuroKit2 and BioSPPy on SCR count (0.48). On identical beat intervals, its time-domain and Poincar\'e HRV matched hrv-analysis (CCC $\geq$ 0.999), and frequency-domain indices reached CCC $\geq$ 0.92 on 5-minute windows. HRV estimated from averaged heart rate did not agree with HRV from measured beats (CCC $\leq$ 0.03), supporting the platform's decision to flag such estimates. Affective Lab and its benchmark are released under the MIT licence.
+Electrodermal activity (EDA) and heart rate variability (HRV) are central to affective computing, but analysing them usually requires Python or MATLAB programming or commercial software. This excludes many students, new researchers and occasional users who cannot program or pay for a licence. We present \textit{Affective Lab}, a free, open-source application that runs on the user's own computer and turns physiological CSV files into EDA and HRV metrics, interactive plots and reports without coding. A double-click launcher installs and starts it, and recordings never leave the computer unless optional AI features are enabled. The platform recognises columns automatically, withholds metrics that a file's sampling rate cannot support, and computes beat-to-beat HRV only from adjacent beats. Because novices cannot check the code, we tested its results against established tools. On the wrist data of all 15 WESAD subjects, Affective Lab agreed with BioSPPy with a median within-subject concordance correlation coefficient (CCC) of 0.97 for skin conductance level and 0.89 for SCR count, exceeding the agreement of NeuroKit2 with BioSPPy on SCR count (0.48). On identical beat intervals, its time-domain and Poincar\'e HRV matched hrv-analysis (CCC $\geq$ 0.999), and frequency-domain indices reached CCC $\geq$ 0.92 on 5-minute windows. HRV estimated from averaged heart rate did not agree with HRV from measured beats (CCC $\leq$ 0.03), so the platform flags such estimates. On whole wearable recordings, joining intervals across gaps would have inflated RMSSD by a median of 10\%. Affective Lab and its benchmark are MIT-licensed.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -154,8 +154,12 @@ column-recognition stage.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/affective lab.png}
-\caption{Affective Lab interface showing upload and analysis controls, data preview and physiological plots, and the optional AI assistant.}
+\includegraphics[width=\textwidth]{figures/app_interface.png}
+\caption{Affective Lab after analysing 20 minutes of wrist EDA and
+heart rate (WESAD subject S10). Left: detected column types, which
+the user can correct, and the selected analyses. Centre: validity
+notes, metrics and interactive plots. Right: the optional AI
+assistant, here turned off.}
 \label{fig:screenshot}
 \end{figure*}
 
@@ -643,7 +647,7 @@ shape the final outputs.
 
 The interface uses a three-panel layout, as shown earlier in
 Fig.~\ref{fig:screenshot}. The left panel provides upload,
-detected signal badges, analysis controls, plot selection, and
+the detected column types, analysis controls, plot selection, and
 export actions. The centre panel presents a preview of the
 uploaded data, summary metrics, and interactive physiological
 plots. The right panel hosts an optional AI assistant for
@@ -651,6 +655,33 @@ natural-language questions about computed outputs. This layout
 keeps controls, outputs, and optional conversational support
 available within a single persistent view, reducing workflow
 fragmentation during analysis.
+
+Whenever a result is withheld or qualified, a validity note
+above the metrics says so and why (Fig.~\ref{fig:validity}).
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/app_hrv_ibi.png}
+    \caption{HRV from the measured beat intervals of the same
+    recording. The notes report the beats removed as artefacts and
+    the 36 interval pairs separated by gaps, which are left out of
+    RMSSD, pNN50 and SD1.}
+    \label{fig:validity_hrv}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/app_eda_lowrate.png}
+    \caption{The same EDA reduced to 0.5~Hz. SCR metrics are
+    withheld and only the tonic level is reported.}
+    \label{fig:validity_eda}
+  \end{subfigure}
+  \caption{Validity notes in the results view (WESAD subject S10,
+  20 minutes).}
+  \label{fig:validity}
+\end{figure*}
 
 A central design goal of this layout is continuity. Users can
 move from ingestion to inspection and interpretation without
@@ -694,33 +725,8 @@ sampling-rate or signal-quality caveat that applies, to treat
 proxy HRV and the emotion views as exploratory, and never to
 offer a diagnosis. Its answers are therefore a guided reading
 of the computed outputs, not an independent scientific
-interpretation. Example outputs are shown in
-Fig.~\ref{fig:ai_chat_analysis}.
+interpretation.
 
-% TODO: recapture hr.png and scr.png with the current version: the old
-% screenshots show SCR results and clinical wording that it no longer produces.
-\begin{figure*}[t]
-  \centering
-  \begin{subfigure}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{figures/hr.png}
-    \caption{Heart-rate summary quoting the computed minimum,
-    maximum and mean heart rate.}
-    \label{fig:ai_hr}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{figures/scr.png}
-    \caption{EDA summary for the same recording, explaining that
-    SCR metrics were withheld at this sampling rate.}
-    \label{fig:ai_scr}
-  \end{subfigure}
-  \caption{Answers from the optional AI assistant to user
-  questions about the 10-day recording of
-  Section~\ref{sec:eval_feasibility}.}
-  \label{fig:ai_chat_analysis}
-\end{figure*}
 
 \subsection{Export Functions}
 
