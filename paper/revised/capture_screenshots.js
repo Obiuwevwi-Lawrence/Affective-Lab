@@ -6,13 +6,18 @@
 // 2. Start the app:   PORT=3055 HOST=127.0.0.1 node server.js
 // 3. Run:             node paper/revised/capture_screenshots.js [http://localhost:3055]
 //
+// With --protocol it instead saves the reference screens for the usability
+// study protocol (Tasks 2, 3, 6 and 7, Appendix G) to study/files/screens/.
+//
 // Needs Playwright (npm i -g playwright).
 const path = require('path');
 const { chromium } = require('playwright');
 
-const URL = process.argv[2] || 'http://localhost:3055';
+const args = process.argv.slice(2);
+const PROTOCOL = args.includes('--protocol');
+const URL = args.find(a => a.startsWith('http')) || 'http://localhost:3055';
 const FILES = path.join(__dirname, '..', '..', 'study', 'files');
-const OUT = path.join(__dirname, 'figures');
+const OUT = PROTOCOL ? path.join(FILES, 'screens') : path.join(__dirname, 'figures');
 
 async function run(browser, { file, analyses, plots, width, height, out, crop }) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
@@ -51,6 +56,17 @@ async function run(browser, { file, analyses, plots, width, height, out, crop })
 
 (async () => {
   const browser = await chromium.launch();
+  if (PROTOCOL) {
+    require('fs').mkdirSync(OUT, { recursive: true });
+    const panel = { width: 1150, height: 1100, crop: true };
+    await run(browser, { ...panel, file: 'EDA_A.csv', analyses: ['EDA / GSR'], plots: ['eda_decomp'], out: 'task2_eda.png' });
+    await run(browser, { ...panel, file: 'IBI_A.csv', analyses: ['Heart Rate'], plots: ['hr_poincare'], out: 'task3_hrv.png' });
+    await run(browser, { ...panel, file: 'EDA_lowrate.csv', analyses: ['EDA / GSR'], plots: ['eda_scl'], out: 'task6_lowrate.png' });
+    await run(browser, { ...panel, file: 'HR_only.csv', analyses: ['Heart Rate'], plots: ['hr_raw'], out: 'task7_hr_only.png' });
+    await browser.close();
+    console.log('Saved to', OUT);
+    return;
+  }
   await run(browser, { file: 'EDA_HR_A.csv', analyses: ['EDA / GSR', 'Heart Rate'],
     plots: ['eda_decomp', 'hr_raw'], width: 1600, height: 1050, out: 'app_interface.png' });
   await run(browser, { file: 'IBI_A.csv', analyses: ['Heart Rate'], plots: ['hr_poincare'],
